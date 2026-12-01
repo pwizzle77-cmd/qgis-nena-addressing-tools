@@ -54,8 +54,8 @@ class MappingTab(QWidget):
         lay = page_into(self)
 
         lay.addWidget(hint("Match each NENA field to the centerline. <b>M</b> is mandatory, <b>C</b> is conditional. "
-                           "On a database, Save writes the connection login into an empty <b>WhoEntered</b> "
-                           "and into <b>LastUpdatedBy</b>."))
+                           "On a database, Save writes the SQL login into an empty <b>WhoEntered</b> "
+                           "and into <b>LastUpdatedBy</b>. Windows authentication uses the Windows user."))
 
         trow = QHBoxLayout()
         self.lbl_template = QLabel("Template: built-in NENA-STA-006.2")

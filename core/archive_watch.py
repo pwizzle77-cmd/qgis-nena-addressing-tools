@@ -11,7 +11,6 @@ been released. A failed version write does not roll back the live save.
 """
 
 import contextlib
-import os
 from datetime import datetime
 
 from qgis.core import QgsFeature, QgsFeatureRequest, QgsGeometry, QgsMessageLog, QgsProject
@@ -22,7 +21,7 @@ from . import archive_model as M
 from .config import load_from_layer
 from .importer import BATCH, _SKIP_FIELDS, _accepted, _add, _conform, _kind_of, _spatial
 from .layer_access import ConfigError
-from .editor_user import connection_login
+from .editor_user import connection_login, current_user
 from .project_config import layer_for, load_project_config
 from .schema_pack import ARCHIVE_COLUMNS, convert_value
 from .qt_safety import disconnect_all, safe_disconnect
@@ -48,18 +47,6 @@ def pairing(pcfg):
     }
     archive = {role: layer_for(pcfg.archive, role) for role in live}
     return live, archive
-
-
-def current_user() -> str:
-    name = ""
-    try:
-        from qgis.core import QgsApplication
-        name = QgsApplication.userLoginName() or QgsApplication.userFullName() or ""
-    except Exception:  # noqa: BLE001
-        name = ""
-    if not name:
-        name = os.environ.get("USERNAME") or os.environ.get("USER") or ""
-    return str(name)[:64]
 
 
 def key_fields_for(layer, role: str, pcfg) -> list:

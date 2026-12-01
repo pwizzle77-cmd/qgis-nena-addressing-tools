@@ -22,7 +22,9 @@ from .core.streets.sync import StreetWatcherManager
 from .ui.dock import NenaDock, TITLE
 from .ui.windows import WindowHost
 from .ui.split_tool import SplitRerangeTool
-from .ui.address_tool import AddressTool, DrawDrivewayTool, PlaceUnitsTool
+from .ui.address_tool import AddressTool, DrawDrivewayTool, LandmarkTool, PlaceUnitsTool, PreviewTool
+from .ui.find_dialog import FindDialog
+from .ui.mile_tool import MileTool
 from .ui.address_overlay import AddressOverlay
 from .core.addressing import engine as AE
 from .core.layer_access import ConfigError
@@ -48,6 +50,9 @@ class NenaRclPlugin:
         self.address_tool = None
         self.driveway_tool = None
         self.units_tool = None
+        self.landmark_tool = None
+        self.preview_tool = None
+        self.mile_tool = None
         self.overlay = None
         self.history_window = None
 
@@ -131,6 +136,9 @@ class NenaRclPlugin:
         self.act_overlaps = self._add_action("overlaps.svg", "Find && select overlapping address ranges",
                                              lambda *_: self._dock().find_overlaps(False), "centerline",
                                              short="Overlaps")
+        self.act_miles = self._add_action("mile.svg", "Mile markers (click a road, type the mile there)",
+                                          self.activate_mile_tool, "centerline", checkable=True,
+                                          use_toggled=False, short="Miles")
         self._toolbar_separator()
         # Addressing tools
         self.act_address = self._add_action("address.svg", "Place address (click road, then rooftop)",
@@ -142,6 +150,15 @@ class NenaRclPlugin:
         self.act_units = self._add_action("units.svg", "Place units (one house number, many units)",
                                           self.activate_units_tool, "addressing", checkable=True,
                                           use_toggled=False, short="Units")
+        self.act_landmark = self._add_action("landmark.svg", "Place a landmark (its own layer, with a type)",
+                                             self.activate_landmark_tool, "addressing", checkable=True,
+                                             use_toggled=False, short="Landmark")
+        self.act_preview = self._add_action("preview.svg",
+                                            "Show the number a click would get (writes nothing)",
+                                            self.activate_preview_tool, "addressing", checkable=True,
+                                            use_toggled=False, short="Preview")
+        self.act_find = self._add_action("find.svg", "Find an address, intersection, or milepost",
+                                         self.activate_find, "addressing", short="Find")
         self.act_undo_addr = self._add_action("undo_address.svg", "Undo last address",
                                               lambda *_: self._undo_address(), "addressing", short="Undo")
         self._toolbar_separator()
@@ -151,7 +168,8 @@ class NenaRclPlugin:
                                             "what changed, and roll back",
                                             lambda *_: self.show_history(), "history", short="History")
         # Setup (menus only)
-        self.act_style = self._add_menu_action("style.svg", "Style NENA layers (roads, addresses, driveways)",
+        self.act_style = self._add_menu_action("style.svg",
+                                               "Style NENA layers (roads, addresses, driveways, mile markers, landmarks)",
                                                lambda *_: self._dock().style_layers(), "setup")
         self.act_schema = self._add_menu_action("schema.svg", "Create NENA schema…",
                                                 lambda *_: self._dock().create_schema(), "setup")
@@ -184,6 +202,12 @@ class NenaRclPlugin:
         self.driveway_tool.setAction(self.act_driveway)
         self.units_tool = PlaceUnitsTool(canvas, self._address_context, self._notify, on_created=refresh)
         self.units_tool.setAction(self.act_units)
+        self.landmark_tool = LandmarkTool(canvas, self._address_context, self._notify, on_created=refresh)
+        self.landmark_tool.setAction(self.act_landmark)
+        self.preview_tool = PreviewTool(canvas, self._address_context, self._notify)
+        self.preview_tool.setAction(self.act_preview)
+        self.mile_tool = MileTool(canvas, self._address_context, self._notify)
+        self.mile_tool.setAction(self.act_miles)
         self.overlay = AddressOverlay(self.iface)
         from qgis.core import QgsProject
         QgsProject.instance().readProject.connect(self._project_loaded)
@@ -191,6 +215,7 @@ class NenaRclPlugin:
         # A plain toolbar, like Parcel Fabric's: QGIS remembers where it goes, and
         # ribbon interfaces (Workspace Ribbon) turn it into a tab of their own.
         self._dock()
+        QTimer.singleShot(0, self._ensure_extra_tables)
 
     def unload(self):
         try:
@@ -206,7 +231,7 @@ class NenaRclPlugin:
             QgsMessageLog.logMessage(
                 f"plugin.unload: readProject was already disconnected: {err!r}",
                 "NENA Addressing and RCL Tools", msg_level("Info"))
-        for name in ("address_tool", "driveway_tool", "units_tool"):
+        for name in ("address_tool", "driveway_tool", "units_tool", "landmark_tool", "preview_tool", "mile_tool"):
             tool = getattr(self, name, None)
             if tool is None:
                 continue
@@ -540,6 +565,52 @@ class NenaRclPlugin:
                              "under that roof. The house number stays and the unit number changes. "
                              "Right-click or Esc ends this roof. Esc again leaves the tool.")
 
+    def activate_landmark_tool(self, *args):
+        try:
+            self._address_context()
+        except ConfigError as exc:
+            self._notify("Warning", str(exc))
+            self.act_landmark.setChecked(False)
+            self.show_tab("addresses")
+            return
+        self.iface.mapCanvas().setMapTool(self.landmark_tool)
+        self._notify("Info", "Landmark: click the road, then the place. It is saved in the landmark table "
+                             "with a name and a type. Esc cancels.")
+
+    def activate_preview_tool(self, *args):
+        try:
+            self._address_context()
+        except ConfigError as exc:
+            self._notify("Warning", str(exc))
+            self.act_preview.setChecked(False)
+            self.show_tab("addresses")
+            return
+        self.iface.mapCanvas().setMapTool(self.preview_tool)
+        self._notify("Info", "Preview: click a road to see the number, side, and community. Nothing is written. "
+                             "Esc leaves the tool.")
+
+    def activate_mile_tool(self, *args):
+        try:
+            self._address_context()
+        except ConfigError as exc:
+            self._notify("Warning", str(exc))
+            self.act_miles.setChecked(False)
+            self.show_tab("addresses")
+            return
+        self.iface.mapCanvas().setMapTool(self.mile_tool)
+        self._notify("Info", "Miles: click the road where you know the mile, then type that mile. "
+                             "The other whole miles are added from the length of the road. "
+                             "The points are stored in the same database as the centerline. Esc leaves the tool.")
+
+    def activate_find(self, *args):
+        from .core.project_config import layer_for
+        dock = self._dock()
+        pcfg = dock.addresses.store()
+        FindDialog(self.iface.mainWindow(), self.iface,
+                   dock.layer or layer_for(pcfg.streets, "centerline"),
+                   layer_for(pcfg.streets, "address"),
+                   layer_for(pcfg.addresses, "mile"), self._notify).exec()
+
     def _undo_address(self):
         try:
             n = AE.undo_last_address()
@@ -583,6 +654,7 @@ class NenaRclPlugin:
                                   migrate_defaults=not getattr(self.dock, "_opening_existing", False))
 
     def _project_loaded(self, *args):
+        QTimer.singleShot(0, self._ensure_extra_tables)
         QTimer.singleShot(0, self._refresh_history)
         if self.overlay is not None:
             self.overlay.refresh()
@@ -633,6 +705,31 @@ class NenaRclPlugin:
             text = (f"{changed} version and lookup table(s) are in the Versions and Lookup tables groups, "
                     "at the bottom of the NENA group.")
         self._notify("Info", text)
+
+    def _ensure_extra_tables(self):
+        """Create mile markers and landmarks in the centerline's database when they are missing."""
+        from .core.layer_access import ConfigError
+        from .core.project_config import layer_for, load_project_config
+        from .core.project_tables import ensure_extra_layers
+        from .core.styles import style_landmark, style_mile
+        pcfg = load_project_config()
+        anchor = layer_for(pcfg.streets, "centerline") or layer_for(pcfg.streets, "address")
+        if anchor is None and self.dock is not None:
+            anchor = self.dock.layer
+        if anchor is None:
+            return
+        try:
+            layers, created = ensure_extra_layers(pcfg, anchor)
+        except ConfigError as exc:
+            self._notify("Warning", str(exc))
+            return
+        if "Mile markers" in created and layers.get("mile") is not None:
+            style_mile(layers["mile"])
+        if "Landmarks" in created and layers.get("landmark") is not None:
+            style_landmark(layers["landmark"])
+        if created:
+            self._notify("Info", "Created " + " and ".join(created)
+                         + " in the same database as the centerline.")
 
     def _apply_dropdowns(self):
         with contextlib.suppress(Exception):  # a drop-down is a convenience, not a reason to fail loading

@@ -982,3 +982,56 @@ def test_psap_sides_from_the_psap_zone_layer_and_new_fields_are_matched(world):
     ctx = E.AddressContext(pcfg, rcl, cfg)
     E.attribute_centerline_sides(ctx, [1])
     assert (attr(rcl, 1, "PSAP_LEFT"), attr(rcl, 1, "PSAP_RIGHT")) == ("County 911", "County 911")
+
+
+def _remap(ctx, addr, pcfg):
+    acfg = C.PluginConfig()
+    acfg.mapping = E.address_mapping(addr, pcfg)
+    ctx.addr_acc = FieldAccessor(addr, acfg)
+
+
+def test_a_landmark_plan_skips_the_house_number(world):
+    ctx = world["ctx"]
+    plan = E.plan_address(ctx, P(50, 0), P(50, 20), numbered=False)
+    assert plan.result.number is None and plan.side == "L"
+    assert plan.community["MSAGComm"] == "TOWN A"
+
+
+def test_commit_writes_a_landmark_without_a_house_number(world):
+    ctx, addr, pcfg = world["ctx"], world["addr"], world["pcfg"]
+    addr.addAttribute(QgsField("LandmkName", "string"))
+    _remap(ctx, addr, pcfg)
+    plan = E.plan_address(ctx, P(50, 0), P(50, 20), numbered=False)
+    fid = E.commit_address(ctx, plan, 0, landmark="City Hall")["address"]
+    assert attr(addr, fid, "LandmkName") == "City Hall"
+    assert attr(addr, fid, "Add_Number") in (None, "")
+    assert attr(addr, fid, "Addr_Side") == "L"
+    assert attr(addr, fid, "MSAGComm") == "TOWN A"
+
+
+def test_a_side_with_no_addresses_still_takes_a_landmark(world):
+    ctx, rcl = world["ctx"], world["rcl"]
+    rcl.changeAttributeValues(1, {rcl.fields().lookupField("Parity_L"): "Z"})
+    plan = E.plan_address(ctx, P(50, 0), P(50, 20), numbered=False)
+    assert plan.result.number is None and plan.side == "L"
+    with pytest.raises(ConfigError):
+        E.plan_address(ctx, P(50, 0), P(50, 20))
+
+
+def _mile_point(layer, attrs, x, y):
+    fid = layer.add_committed(attrs, [(x, y)])
+    layer._feats[fid].setGeometry(QgsGeometry.fromPointXY(QgsPointXY(x, y)))
+    return fid
+
+
+def test_a_mile_marker_outside_its_block_is_flagged(world):
+    from nena_addressing_and_rcl_tools.core.mileposts import mile_range_issues
+    ctx, pcfg = world["ctx"], world["pcfg"]
+    mile = _layer("miles", ["Route", "Mile", "Direction", "StreetID"])
+    remember(pcfg.addresses, "mile", mile)
+    ok = _mile_point(mile, ["Main St", 0, "FT", "S1"], 0, 0)
+    bad = _mile_point(mile, ["Main St", 12, "FT", "S1"], 0, 0)
+    issues = mile_range_issues(ctx)
+    assert ok not in {item.fid for item in issues if item.code == "MILE_RANGE"}
+    flagged = [item for item in issues if item.fid == bad and item.code == "MILE_RANGE"]
+    assert flagged and "wrong end" in flagged[0].message

@@ -16,6 +16,7 @@ from ..core import lookups as LK
 from ..core import tables
 from ..core.addressing import engine as E
 from ..core.addressing.checks import address_issues
+from ..core.mileposts import mile_range_issues
 from ..core.addressing.layers import create_layer
 from ..core.addressing.reports import addresses_by_community_report, streets_report
 from ..core.addressing.ssap import PLACEMENT_VALUES, SSAP_FIELDS
@@ -575,11 +576,13 @@ class AddressResultsPage(QWidget):
         self.dock = dock
         self.issues = []
         self._addr_layer = None
+        self._mile_layer = None
         lay = page_into(self)
         row = QHBoxLayout()
         b = QPushButton("Check addresses")
         b.setToolTip("Range, side, order, duplicates (incl. same location), street type/ZIP "
-                     "format, and attribute/side mismatches against the centerline")
+                     "format, attribute/side mismatches, and mile markers against the "
+                     "numbers-per-mile block")
         b.clicked.connect(lambda *_: self.run())
         row.addWidget(b)
         b = QPushButton("Settings…")
@@ -625,13 +628,18 @@ class AddressResultsPage(QWidget):
             self.lbl.setText("Checking addresses…")
             ctx = self.dock.addresses.context()
             self._addr_layer = ctx.addr
+            self._mile_layer = layer_for(ctx.pcfg.addresses, "mile")
 
             def work(cb):
                 def note(pct, text=None):
                     if text:
                         self.lbl.setText(text)
                     cb(pct, text)
-                return address_issues(ctx, progress=note)
+                found = address_issues(ctx, progress=note)
+                if found is None:
+                    return None
+                note(100, "Checking mile markers")
+                return list(found) + mile_range_issues(ctx)
 
             issues = self.dock._with_progress(work)
             if issues is None:
@@ -665,6 +673,7 @@ class AddressResultsPage(QWidget):
                 else:
                     it.setText(str(val))
                 it.setData(Qt.ItemDataRole.UserRole, i.fid)
+                it.setData(Qt.ItemDataRole.UserRole + 1, i.code)
                 if c == 0:
                     it.setBackground(QBrush(SEV_COLORS.get(i.severity, QColor(0, 0, 0, 0))))
                 if c == len(self.COLUMNS) - 1:
@@ -672,23 +681,42 @@ class AddressResultsPage(QWidget):
                 self.table.setItem(r, c, it)
         self.table.setSortingEnabled(True)
 
-    def _selected_fids(self):
-        fids = []
+    def _picked(self):
+        picked = []
         for idx in self.table.selectionModel().selectedRows():
-            fid = self.table.item(idx.row(), 0).data(Qt.ItemDataRole.UserRole)
-            if fid is not None and fid not in fids:
-                fids.append(fid)
-        return fids
+            item = self.table.item(idx.row(), 0)
+            if item is None:
+                continue
+            fid = item.data(Qt.ItemDataRole.UserRole)
+            code = item.data(Qt.ItemDataRole.UserRole + 1) or ""
+            if fid is not None and (fid, code) not in picked:
+                picked.append((fid, code))
+        return picked
+
+    def _split_fids(self, picked):
+        addr, mile = [], []
+        for fid, code in picked:
+            (mile if str(code).startswith("MILE_") else addr).append(fid)
+        return addr, mile
 
     def select(self):
+        addr, mile = self._split_fids(self._picked())
         if self._addr_layer is not None:
-            self._addr_layer.selectByIds(self._selected_fids())
+            self._addr_layer.selectByIds(addr)
+        if self._mile_layer is not None:
+            self._mile_layer.selectByIds(mile)
 
     def zoom(self):
-        fids = self._selected_fids()
-        if self._addr_layer is None or not fids:
+        addr, mile = self._split_fids(self._picked())
+        if mile and self._mile_layer is not None and not addr:
+            layer, fids = self._mile_layer, mile
+        else:
+            layer, fids = self._addr_layer, addr
+        if layer is None or not fids:
             return
-        self._addr_layer.selectByIds(fids)
+        layer.selectByIds(fids)
+        if mile and self._mile_layer is not None and layer is not self._mile_layer:
+            self._mile_layer.selectByIds(mile)
         canvas = self.dock.iface.mapCanvas()
-        canvas.zoomToSelected(self._addr_layer)
+        canvas.zoomToSelected(layer)
         canvas.refresh()

@@ -8,6 +8,7 @@ from qgis.PyQt.QtWidgets import (QAbstractItemView, QComboBox, QDialogButtonBox,
                                  QSpinBox, QTableWidget, QTableWidgetItem, QVBoxLayout)
 
 from ..core.addressing.ssap import PLACEMENT_VALUES
+from ..core.landmarks import LANDMARK_TYPES
 from .widgets import NormalDialog, hint
 
 
@@ -55,7 +56,7 @@ class AddressDialog(NormalDialog):
         self.ed_unit = QLineEdit()
         form.addRow("Unit", self.ed_unit)
         self.ed_landmark = QLineEdit()
-        self.ed_landmark.setPlaceholderText("optional, when there is no house number")
+        self.ed_landmark.setPlaceholderText("optional name, when this address is also a landmark")
         form.addRow("Landmark", self.ed_landmark)
         self.ed_mile = QLineEdit()
         self.ed_mile.setPlaceholderText("optional")
@@ -115,6 +116,64 @@ class AddressDialog(NormalDialog):
                     landmark=self.ed_landmark.text().strip(),
                     milepost=self.ed_mile.text().strip(),
                     create_driveway=False)
+
+
+class LandmarkDialog(NormalDialog):
+    """Name a place that has no house number. The side and community are already chosen."""
+
+    def __init__(self, parent, plan, nearby=(), link_index=0):
+        super().__init__(parent)
+        self.setWindowTitle("Place landmark")
+        self.plan = plan
+        lay = QVBoxLayout(self)
+        side = "left" if plan.side == "L" else "right"
+        lay.addWidget(hint(f"<b>{plan.full_name}</b>, {side} side. Saved in the landmark table, "
+                           "not as an address point."))
+        form = QFormLayout()
+        self.ed_name = QLineEdit()
+        self.ed_name.setPlaceholderText("City Hall")
+        form.addRow("Name", self.ed_name)
+        self.cb_type = QComboBox()
+        self.cb_type.setEditable(True)
+        for name in LANDMARK_TYPES:
+            self.cb_type.addItem(name)
+        form.addRow("Type", self.cb_type)
+        self.cb_link = None
+        if nearby:
+            self.cb_link = QComboBox()
+            self.cb_link.addItem("Don't link", "")
+            for nguid, label, distance in nearby:
+                self.cb_link.addItem(f"{label} ({distance})", nguid)
+            self.cb_link.setCurrentIndex(link_index)
+            form.addRow("Link to address", self.cb_link)
+        lay.addLayout(form)
+        if nearby:
+            lay.addWidget(hint("Linking stores that address's Site_NGUID on the landmark. "
+                               "Don't link leaves it blank."))
+        if plan.community:
+            lay.addWidget(hint("Community fields: " + ", ".join(
+                f"<b>{k}</b> {v}" for k, v in plan.community.items())))
+        self.lbl_need = hint("Type the landmark name and choose a type.")
+        self.lbl_need.setVisible(False)
+        lay.addWidget(self.lbl_need)
+        bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        bb.button(QDialogButtonBox.StandardButton.Ok).setText("Place landmark")
+        bb.accepted.connect(self._accept)
+        bb.rejected.connect(self.reject)
+        lay.addWidget(bb)
+
+    def _accept(self):
+        if not self.ed_name.text().strip() or not self.cb_type.currentText().strip():
+            self.lbl_need.setVisible(True)
+            self.ed_name.setFocus()
+            return
+        self.accept()
+
+    def values(self):
+        nguid = ""
+        if self.cb_link is not None:
+            nguid = self.cb_link.currentData() or ""
+        return self.ed_name.text().strip(), self.cb_type.currentText().strip(), nguid
 
 
 class ReaddressDialog(NormalDialog):

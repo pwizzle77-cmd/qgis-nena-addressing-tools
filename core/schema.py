@@ -45,12 +45,12 @@ class FieldDef:
 # plugin fills them from the QGIS connection login (see core/editor_user.py).
 WHO_ENTERED = FieldDef(
     "WhoEntered", OPTIONAL, T_STRING, EDITOR_WIDTH,
-    "User who first saved the record. A database layer uses the connection login when this is empty.",
+    "User who first saved the record. A database save fills an empty value from the SQL login, or the Windows user when the connection has none.",
     ("WHO_ENTERED", "ENTEREDBY", "ENTERED_BY", "CREATEDBY", "CREATED_BY", "CREATED_USER",
      "CREATEUSER", "ADDUSER", "ADD_USER", "INSERTEDBY", "INSERTED_BY"))
 LAST_UPDATED_BY = FieldDef(
     "LastUpdatedBy", OPTIONAL, T_STRING, EDITOR_WIDTH,
-    "User who last saved the record. A database layer uses the connection login.",
+    "User who last saved the record. A database save writes the SQL login, or the Windows user when the connection has none.",
     ("LAST_UPDATED_BY", "LASTUPDATEDBY", "UPDATEDBY", "UPDATED_BY", "LASTEDITEDBY",
      "LAST_EDITED_BY", "LAST_EDITED_USER", "EDITEDBY", "EDITED_BY", "MODIFIEDBY",
      "MODIFIED_BY", "UPDATEUSER", "UPDATE_USER", "LASTUPDATEBY", "LAST_UPDATE_BY"))

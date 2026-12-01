@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <path d="M3 24 H29" stroke="#555" stroke-width="3" stroke-linecap="round"/>
+  <path d="M16 24 V8" stroke="#144678" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="16" cy="24" r="2.4" fill="#144678"/>
+  <text x="16" y="7" text-anchor="middle" font-family="Arial, sans-serif" font-size="7" font-weight="bold" fill="#144678">12</text>
+</svg>

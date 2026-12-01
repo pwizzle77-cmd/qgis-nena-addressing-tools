@@ -1,18 +1,20 @@
 # -*- coding: utf-8 -*-
 """
-Fill WhoEntered and LastUpdatedBy from the database connection login.
+Fill WhoEntered and LastUpdatedBy from the person who saved the row.
 
-A PostgreSQL, SQL Server, Oracle, or SAP HANA layer has a user on the QGIS
-connection. On save, that login is written into an empty WhoEntered on new
-features and into LastUpdatedBy on every new or changed feature. A file
-layer has no connection login, so those columns are left alone. A WhoEntered
-value already stored, including one copied onto a split piece, is kept.
+A SQL login stored on the QGIS connection is used when there is one.
+Windows authentication stores no login, so the Windows user is used. That
+is the account SQL Server already authenticated. On save, the name is written
+into an empty WhoEntered on new features and into LastUpdatedBy on every new
+or changed feature. A file layer is left alone. A WhoEntered value already
+stored, including one copied onto a split piece, is kept.
 
 The columns are found by name. They do not have to be in the field mapping.
 """
 
 import contextlib
 import functools
+import os
 import re
 
 from qgis.core import QgsFeatureRequest, QgsProject, QgsVectorLayer
@@ -145,8 +147,25 @@ def _stored_username(provider: str, source: str) -> str:
     return ""
 
 
+def current_user() -> str:
+    """Windows or OS account signed in on this computer."""
+    name = ""
+    try:
+        from qgis.core import QgsApplication
+        name = QgsApplication.userLoginName() or QgsApplication.userFullName() or ""
+    except Exception:  # noqa: BLE001 - no application, or this build has no login name
+        name = ""
+    if not name:
+        name = os.environ.get("USERNAME") or os.environ.get("USER") or ""
+    return str(name).strip()[:64]
+
+
 def connection_login(layer) -> str:
-    """Username on the layer's database connection, or '' for a file layer."""
+    """Name to store for this layer, or '' for a file layer.
+
+    A SQL login on the connection wins. Windows authentication has none, so
+    the Windows user is used instead.
+    """
     if layer is None:
         return ""
     try:
@@ -162,7 +181,10 @@ def connection_login(layer) -> str:
     user = _auth_username(_uri_authcfg(source))
     if user:
         return user
-    return _stored_username(provider, source)
+    user = _stored_username(provider, source)
+    if user:
+        return user
+    return current_user()
 
 
 def _column_index(layer, definition) -> int:
@@ -231,7 +253,7 @@ def stamp_editor_user(layer) -> int:
     Write the connection login into the open edit buffer.
 
     Returns the number of features updated. Does nothing when the layer is
-    not a database layer, the connection has no login, or neither column exists.
+    not a database layer, no name can be found, or neither column exists.
     """
     if layer is None:
         return 0

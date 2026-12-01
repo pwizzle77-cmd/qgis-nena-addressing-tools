@@ -449,8 +449,13 @@ def snap_access(ctx: AddressContext, pt: QgsPointXY) -> Optional[Tuple[Hashable,
 
 def plan_address(ctx: AddressContext, access: QgsPointXY, rooftop: QgsPointXY,
                  vertices: Sequence[QgsPointXY] = (), segment_fid: Optional[Hashable] = None,
-                 exclude_address: Optional[Hashable] = None, parent_driveway: str = "") -> AddressPlan:
-    """Work out the number, name and community values for a new (or re-addressed) point."""
+                 exclude_address: Optional[Hashable] = None, parent_driveway: str = "", *,
+                 numbered: bool = True) -> AddressPlan:
+    """Work out the number, name and community values for a new (or re-addressed) point.
+
+    ``numbered`` False is a landmark: side and community are filled in, and no house
+    number is calculated. A side marked parity Z still gets the landmark.
+    """
     if segment_fid is None:
         snapped = snap_access(ctx, access)
         if snapped is None:
@@ -478,7 +483,7 @@ def plan_address(ctx: AddressContext, access: QgsPointXY, rooftop: QgsPointXY,
     parity_note = ""
     if ctx.rcl_acc.has(SIDE_FIELDS[side]["parity"]):
         seg_par = normalize_parity(ctx.rcl_acc.get(feat, SIDE_FIELDS[side]["parity"]), None)
-        if seg_par == "Z":
+        if seg_par == "Z" and numbered:
             raise ConfigError(f"The {side_name} side of this segment is marked as having no addresses (parity Z).")
         if seg_par in ("O", "E") and seg_par != normalize_parity(parity, None):
             if getattr(a, "segment_parity_wins", False):
@@ -489,6 +494,11 @@ def plan_address(ctx: AddressContext, access: QgsPointXY, rooftop: QgsPointXY,
                                f"settings put {word.get(normalize_parity(parity, ''), 'any')} numbers on the "
                                f"{side_name}. The settings were used. Re-range the segment to match.")
     community, notes, side_updates = community_from_segment(ctx, feat, side, frac)
+    if not numbered:
+        return AddressPlan(segment_fid, sid, parts, side, parity, 0.0, frac, access, rooftop, list(vertices),
+                           NB.NumberResult(None), community, notes, side_updates,
+                           rcl_nguid=str(ctx.rcl_acc.get(feat, "RCL_NGUID") or ""),
+                           parent_driveway=parent_driveway)
     settings = numbering_settings(a, community.get(a.override_field, ""))
     seg_from, seg_to = ctx.rcl_acc.get_int(feat, SIDE_FIELDS[side]["from"]), \
         ctx.rcl_acc.get_int(feat, SIDE_FIELDS[side]["to"])

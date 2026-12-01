@@ -12,9 +12,12 @@ double-click to finish. The line can later be shared by address points.
 Place units: one click on the road takes the house number. Each later click
 is another unit under that roof. The house number stays. The unit number
 changes. Right-click or Esc ends that roof.
+
+Place landmark: the same two clicks, but the point is a named place and the
+house number is left empty. Preview: one click shows the number and writes nothing.
 """
 
-from qgis.core import QgsGeometry, QgsMessageLog, QgsPointLocator, QgsPointXY
+from qgis.core import QgsFeatureRequest, QgsGeometry, QgsMessageLog, QgsPointLocator, QgsPointXY
 from qgis.gui import QgsMapTool, QgsRubberBand, QgsSnapIndicator, QgsVertexMarker
 from qgis.PyQt.QtCore import Qt, pyqtSignal
 from qgis.PyQt.QtGui import QColor
@@ -25,11 +28,18 @@ from .widgets import Surface, apply_panel_fill
 
 from ..compat import geometry_type_line, msg_level
 from ..core.addressing import engine as E
+from ..core.addressing.ssap import COMMUNITY_FIELDS
 from ..core.addressing.units import next_unit
+from ..core.finder import preview_text
+from ..core.geometry_utils import metres_to_layer_units
+from ..core.landmarks import NEAR_M, link_choice, nearby_addresses, write_landmark
 from ..core.layer_access import ConfigError
 from ..core import lookups as LK
 from ..core.lookups import unit_type_choices
-from .address_dialogs import AddressDialog
+from ..core.project_tables import ensure_extra_layers
+from ..core.streets import names as N
+from ..core.styles import style_landmark
+from .address_dialogs import AddressDialog, LandmarkDialog
 
 
 def _band_vertices(band):
@@ -247,6 +257,11 @@ class AddressTool(_AccessTool):
                             defaults=LK.field_defaults(pcfg, "address"))
         if dlg.exec():
             v = dlg.values()
+            if (v.get("landmark") or "").strip() and not v["number"]:
+                self.notify("Info", "A landmark with no house number is stored in the landmark table. "
+                                    "Click Landmark, then the road, then the site.")
+                self._reset()
+                return
             try:
                 ids = E.commit_address(self.ctx, plan, v["number"], v["suffix"], v["unit"], v["placement"],
                                        False, unit_type=v.get("unit_type") or "",
@@ -683,3 +698,135 @@ class PlaceUnitsTool(_AccessTool):
             panel.hide()
             panel.deleteLater()
             self.panel = None
+
+
+class LandmarkTool(AddressTool):
+    """Click the road, then the site. Writes a landmark point, not an address."""
+
+    def __init__(self, canvas, get_context, notify, on_created=None):
+        _AccessTool.__init__(self, canvas, get_context, notify, QColor(30, 140, 70))
+        self.on_created = on_created
+
+    def _finish(self, rooftop):
+        access = self.points[0]
+        try:
+            plan = E.plan_address(self.ctx, access, rooftop, [], self.segment_fid,
+                                  parent_driveway=self.parent_dw, numbered=False)
+        except ConfigError as exc:
+            self.notify("Warning", str(exc))
+            self._reset()
+            return
+        nearby, pick = _nearby_for_link(self.ctx, plan.rooftop)
+        dlg = LandmarkDialog(self.canvas().window(), plan, nearby, pick)
+        if not dlg.exec():
+            self._reset()
+            return
+        name, kind, site_nguid = dlg.values()
+        try:
+            layers, created = ensure_extra_layers(self.ctx.pcfg, self.ctx.rcl)
+            layer = layers.get("landmark")
+            if layer is None:
+                raise ConfigError("Choose the centerline layer in a NENA window first.")
+            if created:
+                style_landmark(layer)
+            point = _landmark_point(self.ctx, layer, plan.rooftop)
+            values = {"Name": name, "Type": kind, "FullName": plan.full_name,
+                      "StreetID": plan.street_id or None, "Side": plan.side,
+                      "RCL_NGUID": plan.rcl_nguid or None, "Site_NGUID": site_nguid or None}
+            for key, value in plan.community.items():
+                values[COMMUNITY_FIELDS.get(key, (key,))[0]] = value
+            write_landmark(layer, point, values)
+        except ConfigError as exc:
+            self.notify("Warning", str(exc))
+        else:
+            side = "left" if plan.side == "L" else "right"
+            layer.triggerRepaint()
+            linked = " Linked to the address." if site_nguid else ""
+            self.notify("Success", f"Landmark {name} ({kind}) on {plan.full_name}, {side} side. "
+                                   f"No address point was written.{linked}")
+        self._reset()
+
+
+def _nearby_for_link(ctx, rooftop):
+    """Address rows as (Site_NGUID, label, distance text), plus which row to preselect.
+
+    The combo index is chosen from metres. The text is only what the dialog shows.
+    """
+    point = ctx.to_addr.transform(rooftop)
+    tol = metres_to_layer_units(NEAR_M, ctx.addr.crs()) or NEAR_M
+    per_metre = metres_to_layer_units(1.0, ctx.addr.crs()) or 1.0
+    numeric = []
+    rows = []
+    for nguid, label, dist in nearby_addresses(ctx.addr, ctx.addr_acc, point, tol):
+        metres = dist / per_metre
+        numeric.append((nguid, label, metres))
+        rows.append((nguid, label, _near_text(metres, ctx.addr.crs())))
+    return rows, link_choice(numeric)
+
+
+def _near_text(metres, crs) -> str:
+    from qgis.core import Qgis
+    units = crs.mapUnits() if crs is not None else ""
+    feet = getattr(Qgis.DistanceUnit, "Feet", None)
+    if units == feet or units == "ft":
+        return f"{metres / 0.3048:.0f} ft"
+    return f"{metres:.0f} m"
+
+
+def _landmark_point(ctx, layer, point):
+    from qgis.core import QgsCoordinateTransform, QgsPointXY, QgsProject
+    if layer.crs().isValid() and ctx.rcl.crs().isValid() and layer.crs() != ctx.rcl.crs():
+        return QgsCoordinateTransform(ctx.rcl.crs(), layer.crs(), QgsProject.instance()).transform(QgsPointXY(point))
+    return point
+
+
+class PreviewTool(_AccessTool):
+    """One click shows the number, side, and community. Nothing is written."""
+
+    def __init__(self, canvas, get_context, notify):
+        super().__init__(canvas, get_context, notify, QColor(214, 120, 20))
+
+    def canvasMoveEvent(self, event):  # noqa: N802
+        if self.ctx is None:
+            return
+        self._hover_access(self._layer_pt(event))
+
+    def canvasReleaseEvent(self, event):  # noqa: N802
+        if event.button() == Qt.MouseButton.RightButton:
+            self.canvas().unsetMapTool(self)
+            return
+        if event.button() != Qt.MouseButton.LeftButton or not self._ensure_context():
+            return
+        pt = self._layer_pt(event)
+        cand = self._access_candidate(pt)
+        if cand is None:
+            self.notify("Info", "Click a road.")
+            return
+        self._preview(cand[0], cand[1])
+
+    def keyPressEvent(self, event):  # noqa: N802
+        if event.key() == Qt.Key.Key_Escape:
+            self.canvas().unsetMapTool(self)
+            event.accept()
+            return
+        event.ignore()
+
+    def _preview(self, segment_fid, access):
+        feat = next(self.ctx.rcl.getFeatures(QgsFeatureRequest().setFilterFid(segment_fid)), None)
+        if feat is None:
+            self.notify("Warning", "Centerline not found.")
+            return
+        try:
+            numbers = E.house_numbers_by_side(self.ctx, segment_fid, access)
+        except ConfigError as exc:
+            self.notify("Warning", str(exc))
+            return
+        loc = self.ctx.measure_for(feat).locate(access, only_fid=segment_fid)
+        frac = 0.0 if loc is None else loc[2]
+        sides = []
+        for side in ("L", "R"):
+            community, _notes, _updates = E.community_from_segment(self.ctx, feat, side, frac)
+            sides.append((side, numbers.get(side), community))
+        _sid, parts = self.ctx.street_of(feat)
+        self.notify("Info", preview_text(N.full_name(parts), sides))
+        self._reset()

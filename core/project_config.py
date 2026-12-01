@@ -74,6 +74,10 @@ class AddressSettings:
     overlay_limit: int = 300
     access_layer_id: str = ""
     access_layer_source: str = ""
+    mile_layer_id: str = ""
+    mile_layer_source: str = ""
+    landmark_layer_id: str = ""
+    landmark_layer_source: str = ""
 
 
 @dataclass

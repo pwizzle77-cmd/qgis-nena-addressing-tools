@@ -25,8 +25,8 @@ are not part of NENA-STA-006. See the README, section 2d.
 |---|---|---|---|---|---|
 | `DiscrpAgID` | M | Text | 100 | Discrepancy Agency ID (domain of the agency that resolves discrepancies) | `DISCRPAGID`, `DISCREPANCY_AGENCY` |
 | `DateUpdate` | M | DateTime |  | Date the record was last updated | `DATE_UPD`, `LASTUPDATE`, `LAST_EDITED_DATE`, `EDITDATE`, `UPDATED` |
-| `WhoEntered` | O | Text | 100 | User who first saved the record. On a database layer, a save fills this from the connection login when it is empty. | `WHO_ENTERED`, `ENTEREDBY`, `CREATEDBY`, `CREATED_BY`, `ADDUSER` |
-| `LastUpdatedBy` | O | Text | 100 | User who last saved the record. On a database layer, a save writes the connection login. | `LAST_UPDATED_BY`, `UPDATEDBY`, `LASTEDITEDBY`, `LAST_EDITED_USER`, `EDITEDBY` |
+| `WhoEntered` | O | Text | 100 | User who first saved the record. A database save fills an empty value from the SQL login, or the Windows user when the connection has none. | `WHO_ENTERED`, `ENTEREDBY`, `CREATEDBY`, `CREATED_BY`, `ADDUSER` |
+| `LastUpdatedBy` | O | Text | 100 | User who last saved the record. A database save writes the SQL login, or the Windows user when the connection has none. | `LAST_UPDATED_BY`, `UPDATEDBY`, `LASTEDITEDBY`, `LAST_EDITED_USER`, `EDITEDBY` |
 | `Effective` | O | DateTime |  | Date the record becomes effective | `EFF_DATE` |
 | `Expire` | O | DateTime |  | Date the record expires | `EXP_DATE` |
 | `RCL_NGUID` | M | Text | 254 | Road Centerline NENA Globally Unique ID | `NGUID`, `RCLNGUID`, `RCL_NGUID`, `SEGMENT_ID` |

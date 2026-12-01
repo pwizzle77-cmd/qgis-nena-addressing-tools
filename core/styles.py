@@ -35,6 +35,8 @@ ADDRESS = "230,81,0"
 DRIVEWAY = "141,110,99"
 ACCESS = "30,110,220"
 ONE_WAY = "211,47,47"
+MILE = "20,70,120"
+LANDMARK = "30,140,70"
 
 _HOUSE_SVG = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">'
@@ -90,6 +92,11 @@ def one_way_expressions(fields: Dict[str, str]):
         return None
     value = f"upper(trim(coalesce({quote_field(name)}, '')))"
     return f"{value} IN ('FT', 'TF')", f"if({value} = 'TF', 180, 0)"
+
+
+def mile_label_expression(field: str = "Mile") -> str:
+    """The mile number, labelled the same way the From and To numbers are."""
+    return f"to_string({quote_field(field)})"
 
 
 def address_label_expression(fields: Dict[str, str]) -> Optional[str]:
@@ -295,6 +302,26 @@ def style_driveway(layer) -> None:
     _finish(layer, QgsSingleSymbolRenderer(symbol), [])
 
 
+def style_mile(layer, field: str = "Mile") -> None:
+    from qgis.core import QgsMarkerSymbol, QgsSingleSymbolRenderer
+    _use_nena_style(layer)
+    symbol = QgsMarkerSymbol.createSimple({"name": "circle", "color": MILE, "outline_color": "255,255,255",
+                                           "outline_width": "0.4", "size": "2.8"})
+    rules = [_rule(_label(mile_label_expression(field), _text_format(7.5, MILE, bold=True), "AroundPoint", 1.8),
+                   "Mile", 5000)]
+    _finish(layer, QgsSingleSymbolRenderer(symbol), rules)
+
+
+def style_landmark(layer, field: str = "Name") -> None:
+    from qgis.core import QgsMarkerSymbol, QgsSingleSymbolRenderer
+    _use_nena_style(layer)
+    symbol = QgsMarkerSymbol.createSimple({"name": "square", "color": LANDMARK, "outline_color": "255,255,255",
+                                           "outline_width": "0.4", "size": "3.2"})
+    rules = [_rule(_label(mile_label_expression(field), _text_format(8, LANDMARK, bold=True), "AroundPoint", 1.8),
+                   "Landmark", 5000)]
+    _finish(layer, QgsSingleSymbolRenderer(symbol), rules)
+
+
 def style_access(layer) -> None:
     from qgis.core import QgsMarkerSymbol, QgsSingleSymbolRenderer
     _use_nena_style(layer)
@@ -304,7 +331,7 @@ def style_access(layer) -> None:
 
 
 def nena_layers(pcfg, centerline=None) -> Dict[str, object]:
-    """The layers that get a NENA style: centerline, address, driveway, access."""
+    """The layers that get a NENA style: centerline, address, driveway, access, miles, landmarks."""
     from .lookups import feature_layers
     from .project_config import layer_for
     layers = feature_layers(pcfg, centerline)
@@ -313,6 +340,8 @@ def nena_layers(pcfg, centerline=None) -> Dict[str, object]:
         "address": layers.get("address"),
         "driveway": layer_for(pcfg.addresses, "driveway"),
         "access": layer_for(pcfg.addresses, "access"),
+        "mile": layer_for(pcfg.addresses, "mile"),
+        "landmark": layer_for(pcfg.addresses, "landmark"),
     }
 
 
@@ -343,6 +372,10 @@ def apply_styles(pcfg, centerline=None, only: Optional[Dict[str, object]] = None
             style_driveway(layer)
         elif key == "access":
             style_access(layer)
+        elif key == "mile":
+            style_mile(layer)
+        elif key == "landmark":
+            style_landmark(layer)
         else:
             continue
         done.append(layer.name())

@@ -27,6 +27,8 @@ from typing import Dict, Iterable, List, Optional, Sequence
 
 from .addressing.ssap import ACCESS_FIELDS, DRIVEWAY_FIELDS, SSAP_FIELDS
 from .lookups import LOOKUP_SPECS, lookup_field_defs
+from .landmarks import LANDMARK_FIELDS
+from .mileposts import MILE_FIELDS
 from .schema import MANDATORY, OPTIONAL, RCL_FIELDS, FieldDef, auto_map, get_def, normalize_name
 from .template import effective_fields
 from .zones import ZONE_KINDS, zone_field_defs
@@ -62,6 +64,8 @@ SCHEMA_LAYERS: tuple = (
 # Access points and lookup lists are created with the schema. They are not part of
 # SCHEMA_LAYERS, so the original four live layers keep their archive pairing.
 ACCESS_LAYER = SchemaLayer("access", "AccessPoint", "Access points", "Point", "access")
+MILE_LAYER = SchemaLayer("mile", "MileMarker", "Mile markers", "Point", "mile", False)
+LANDMARK_LAYER = SchemaLayer("landmark", "Landmark", "Landmarks", "Point", "landmark", False)
 LOOKUP_LAYERS: tuple = tuple(
     SchemaLayer(key, table, title, "None", role, False) for key, table, title, role in LOOKUP_SPECS)
 # Zone polygons, keyed zone_<kind>. Zones usually live in their own database and are
@@ -70,7 +74,8 @@ ZONE_SCHEMA_LAYERS: tuple = tuple(
     SchemaLayer(f"zone_{k.key}", k.table, f"Zones: {k.title}", "MultiPolygon", f"zone_{k.key}", False, False)
     for k in ZONE_KINDS)
 EXCEPTIONS_LAYER = SchemaLayer("exceptions", EXCEPTIONS_TABLE, "Check exceptions", "None", "exceptions", False)
-EXTRA_LAYERS: tuple = (ACCESS_LAYER,) + LOOKUP_LAYERS + ZONE_SCHEMA_LAYERS + (EXCEPTIONS_LAYER,)
+EXTRA_LAYERS: tuple = ((ACCESS_LAYER, MILE_LAYER, LANDMARK_LAYER)
+                      + LOOKUP_LAYERS + ZONE_SCHEMA_LAYERS + (EXCEPTIONS_LAYER,))
 CREATABLE_LAYERS: tuple = SCHEMA_LAYERS + EXTRA_LAYERS
 
 LAYERS_BY_KEY = {s.key: s for s in CREATABLE_LAYERS}
@@ -196,6 +201,14 @@ def access_defs() -> List[FieldDef]:
     return list(ACCESS_FIELDS)
 
 
+def mile_defs() -> List[FieldDef]:
+    return list(MILE_FIELDS)
+
+
+def landmark_defs() -> List[FieldDef]:
+    return list(LANDMARK_FIELDS)
+
+
 def defs_for(key: str, rcl_template: Optional[dict] = None, addr_template: Optional[dict] = None) -> List[FieldDef]:
     if key == "centerline":
         return centerline_defs(rcl_template)
@@ -207,6 +220,10 @@ def defs_for(key: str, rcl_template: Optional[dict] = None, addr_template: Optio
         return driveway_defs()
     if key == "access":
         return access_defs()
+    if key == "mile":
+        return mile_defs()
+    if key == "landmark":
+        return landmark_defs()
     if key in {spec[0] for spec in LOOKUP_SPECS}:
         return lookup_field_defs(key)
     if key.startswith("zone_"):

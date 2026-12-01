@@ -14,7 +14,7 @@ It follows the NENA NG9-1-1 layout for road centerlines and site/structure addre
 |---|---|
 | **Works with** | QGIS 3.34 or newer, including QGIS 4 |
 | **Extra software** | None |
-| **Version** | 3.6.11 |
+| **Version** | 3.9.9 |
 | **License** | [GPL-2.0-or-later](LICENSE) |
 | **Source** | https://github.com/pwizzle77-cmd/qgis-nena-addressing-tools |
 
@@ -51,6 +51,10 @@ It follows the NENA NG9-1-1 layout for road centerlines and site/structure addre
 | Draw a new road | Pick the street name, click **Draw road**, draw the line. It's named and ranged for you. |
 | Range your centerlines | Assigns From/To numbers by hundred-block, distance, length, or from existing address points. |
 | Add new addresses quickly | You click the road, then the building. The house number, side, ZIP, ESN, and community fill in for you. |
+| See a number before placing it | Click the road. The message bar shows the number, side, and community. Nothing is written. |
+| Place a landmark | Click the road, then the site. The name, type, side, ESN, and community are saved in their own landmark table. |
+| Find a place | Type a house number and street, an intersection (Main and 1st), or a milepost (mile 14, SR 47). The map zooms there. |
+| Mark whole miles on a road | Click the road, type the mile at that click, and the other whole miles are added from the length. Check warns when a mile sits outside its address block (the 12000s at mile 12 when you use 1000 numbers per mile). |
 | Number apartments and townhomes | Places many units under one house number: 1, 2, 3 or 101, 102 or A, B, C. |
 | Keep attribute values consistent | Gives fields drop-down lists, so everyone picks *Main Street*, not *Main St.* or *MAIN*. |
 | Split roads without breaking ranges | Divides the range across the pieces automatically when you split. |
@@ -352,9 +356,13 @@ Every button has its name under the icon.
 | **One-way ▾** | Marks the selected roads two-way (B), one-way From → To (FT), or one-way To → From (TF) for routing |
 | **Validate** | Checks the whole centerline layer |
 | **Overlaps** | Selects every road whose range overlaps another |
+| **Miles** | Clicks a road, takes the mile at that click, and adds the other whole miles from the length |
 | **Address** | Places an address and an access point 10 feet off the road |
 | **Driveway** | Draws a driveway from the road |
 | **Units** | Places several units that share one house number |
+| **Landmark** | Places a named site, with a type, in the landmark table. It is not an address point |
+| **Preview** | Shows the number, side, and community a click would get. Writes nothing |
+| **Find** | Zooms to a house number and street, an intersection, or a milepost |
 | **Undo** | Removes the last address you placed |
 | **History** | Shows every saved version of the selected road or address, what each save changed, and rolls it back to an earlier version |
 
@@ -660,6 +668,32 @@ The next address you place on that driveway shares its access point.
 If you type your own house number and it's odd on the even side (or the other way round), you'll get a warning.
 
 **Straight driveway for each unit** is off by default. Turn it on only when each unit needs its own line.
+
+### Mile markers
+
+Click **Miles**, then the road at a mile you know. Type that mile (12.4 is fine) and which way the miles increase. The plugin adds a point for every whole mile that falls on the connected stretch, from the length of the line. Running it again replaces the markers of that street on that stretch.
+
+The mile-marker table is created in the same database as the centerline (SQL Server, PostgreSQL, or the centerline GeoPackage) when the project opens, if it is not there yet.
+
+The points are labeled with the mile number, the same way From/To numbers are labeled on the roads. **Check addresses** compares each marker with the address range at that spot. With 1000 numbers per mile, mile 12 should sit in the 12000s. A marker in the wrong block usually means the road was numbered from the wrong end. The spacing comes from **Settings → Address rules** (5.28 feet per number is 1000 per mile).
+
+### Find
+
+Click **Find** and type one of these:
+
+| You type | The map goes to |
+|---|---|
+| `123 Main St` | That address point. `123A` matches the suffix |
+| `Main and 1st` | Where those two roads cross |
+| `mile 14, SR 47` | That mile marker. A mile you did not post uses the nearest marker on that road |
+
+### Place a landmark
+
+Click **Landmark**, then the road, then the site (City Hall, a park, a tower). Type the name and choose a type (Government, School, Park, and so on, or type your own). The point is stored in the landmark table, in the same database as the centerline, with the side, ESN, and community. It is not an address point, so a missing house number is not an address error. If that click is on an address, or within about 15 metres of one, you can link the landmark to it. Linking stores that address's Site_NGUID. Leave it as Don't link and nothing is stored. A click within about 3 metres starts with the nearest address already chosen. The landmark table is created when the project opens if it is not there yet. Landmarks draw as green squares labeled with the name.
+
+### Preview a number
+
+Click **Preview**, then the road. The message bar shows the number each side would get, plus the community. Nothing is written. Esc leaves the tool.
 
 ### How the house number is chosen
 
@@ -1026,7 +1060,7 @@ To undo a change, pick the version you want to go back to and click **Roll back 
 - **Field templates** bring field names, types, and required flags, but not domains or default values.
 - **Retire** (Centerlines and Addressing menus) sets the selected roads and addresses to status RET and fills Expire. The rows stay in the layer. **Show only current features** hides expired and retired rows. Click it again to show them.
 - **Export NG9-1-1 submission** (Setup menu) writes the current centerlines, address points, and zone layers to a File Geodatabase. Plugin link fields are left out. If this QGIS cannot write a File Geodatabase, the file is a GeoPackage and the message says so.
-- **Place address** has Landmark and Milepost. Leave the number at 0 and fill one of those for a place that has no house number.
+- **Landmark** is its own table, with a name and a type. It is not a site address point. A landmark on or near an address can store that address's Site_NGUID, or stay unlinked. Place address can still store a landmark name on an address that has a house number.
 - **Not in this version:** a Processing toolbox algorithm, snapping the building click to footprints, or rewriting street types already on features.
 
 ---
@@ -1051,6 +1085,7 @@ To undo a change, pick the version you want to go back to and click **Roll back 
 
 ## What's new
 
+- **3.9.9** — Mile markers, Find, Preview, and landmarks. Whole miles are posted from the mile you type on a road. Find zooms to an address, an intersection, or a milepost. Preview shows a number and writes nothing. A landmark is its own table, with a type, in the centerline's database, and can store the Site_NGUID of an address it sits on. A Windows-authenticated database writes the Windows user into an empty WhoEntered and into LastUpdatedBy.
 - **3.9.7** — Check and import leave the window open and name the step that is running. On Check, that starts when you click Validate, not when the window opens.
 - **3.9.6** — Check lists a near-miss road end, an unsplit crossing, and a pseudo-node. Overpass Y skips a grade-separated crossing. Retire keeps a road or address with status RET and an Expire date, and Show only current features hides those rows. Export NG9-1-1 submission writes current centerlines, addresses, and zones without the plugin's link fields. Address Check uses the side the building sits on, compares stored longitude/latitude with the point, and accepts a landmark or milepost with no house number. Address import fills longitude and latitude from the point when they are empty. Alias street names follow the live street.
 - **3.8.2** — TF addressing measures from the line's last vertex. Numbering formulas, the From-number base, parity, rounding, collision rules and physical sides stay the same. Neighbor and validation order use the same TF origin.

@@ -912,6 +912,10 @@ class NenaDock(QDockWidget):
                 pcfg.addresses.driveway_mapping = field_mapping(created["driveway"], "driveway")
         if created.get("access") is not None:
             remember(pcfg.addresses, "access", created["access"])
+        if created.get("mile") is not None:
+            remember(pcfg.addresses, "mile", created["mile"])
+        if created.get("landmark") is not None:
+            remember(pcfg.addresses, "landmark", created["landmark"])
         from ..core.lookups import LOOKUP_SPECS, apply_value_relations, seed_layer
         for key, _table, _title, role in LOOKUP_SPECS:
             lyr = created.get(key)

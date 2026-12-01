@@ -11,7 +11,8 @@ if "fake_qgis" not in (getattr(qgis.core, "__file__", "") or ""):
 from qgis.core import QgsFeature, QgsField, QgsVectorLayer  # noqa: E402
 
 from nena_addressing_and_rcl_tools.compat import py_value  # noqa: E402
-from nena_addressing_and_rcl_tools.core.editor_user import connection_login, stamp_editor_user, uri_username  # noqa: E402
+from nena_addressing_and_rcl_tools.core.editor_user import (  # noqa: E402
+    connection_login, current_user, stamp_editor_user, uri_username)
 
 
 def _val(lyr, fid, name):
@@ -62,16 +63,23 @@ def test_uri_username_reads_the_connection_user():
     assert uri_username("dbname='gis' host=localhost sslmode=disable") == ""
 
 
-def test_file_layer_and_a_connection_without_a_login_are_left_alone():
+def test_a_file_layer_is_left_alone_and_windows_auth_uses_the_computer_user():
     file_layer = QgsVectorLayer("LineString", "roads")
     file_layer.source = lambda: "user='psap_editor'"
     assert connection_login(file_layer) == ""
+    who = current_user()
+    assert who
     db = _db_layer(["WhoEntered", "LastUpdatedBy"], "dbname='gis' host=localhost")
-    assert connection_login(db) == ""
-    fid = db.add_committed([None, None], None)
-    _arm(db, _Buffer({}, {fid: {0: "x"}}))
-    assert stamp_editor_user(db) == 0
-    assert _val(db, fid, "LastUpdatedBy") is None
+    assert connection_login(db) == who
+    existing = db.add_committed([None, None], None)
+    fresh = QgsFeature()
+    fresh.setAttributes([None, None])
+    db.addFeature(fresh)
+    _arm(db, _Buffer({fresh.id(): db._feats[fresh.id()]}, {existing: {0: "x"}}))
+    assert stamp_editor_user(db) == 2
+    # an older row keeps an empty creator; the person who saved this edit is LastUpdatedBy
+    assert (_val(db, existing, "WhoEntered"), _val(db, existing, "LastUpdatedBy")) == (None, who)
+    assert (_val(db, fresh.id(), "WhoEntered"), _val(db, fresh.id(), "LastUpdatedBy")) == (who, who)
 
 
 def test_save_fills_an_empty_who_entered_and_refreshes_last_updated_by():
