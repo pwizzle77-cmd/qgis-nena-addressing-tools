@@ -12,6 +12,7 @@ from ..core import config as C
 from ..core import rules as V
 from ..core.project_config import MsagSettings, load_project_config, resolve_layer, save_project_config
 from .widgets import BoundedTable, combo, hint, page_into, set_combo_data
+from ..i18n import tr
 
 try:
     from qgis.core import Qgis
@@ -58,33 +59,33 @@ class ValidationTab(QWidget):
         results = QWidget()
         lay = page_into(results)
         row = QHBoxLayout()
-        b1 = QPushButton("Validate selected")
-        b2 = QPushButton("Validate layer")
-        b1.setToolTip("Check the selected centerlines")
-        b2.setToolTip("Check every centerline")
+        b1 = QPushButton(tr("Validate selected"))
+        b2 = QPushButton(tr("Validate layer"))
+        b1.setToolTip(tr("Check the selected centerlines"))
+        b2.setToolTip(tr("Check every centerline"))
         b1.clicked.connect(lambda *_: self.runRequested.emit(True))
         b2.clicked.connect(lambda *_: self.runRequested.emit(False))
         row.addWidget(b1)
         row.addWidget(b2)
         lay.addLayout(row)
         row = QHBoxLayout()
-        b3 = QPushButton("Find overlaps")
-        b3.setToolTip("Run only the overlap check and select every feature involved")
+        b3 = QPushButton(tr("Find overlaps"))
+        b3.setToolTip(tr("Run only the overlap check and select every feature involved"))
         b3.clicked.connect(lambda *_: self.findOverlapsRequested.emit(False))
         row.addWidget(b3)
-        b4 = QPushButton("Compare to MSAG")
-        b4.setToolTip("List streets, communities, and ranges that do not match the centerline sides. "
-                      "Choose the MSAG extract under Settings, Checks.")
+        b4 = QPushButton(tr("Compare to MSAG"))
+        b4.setToolTip(tr("List streets, communities, and ranges that do not match the centerline sides. "
+                      "Choose the MSAG extract under Settings, Checks."))
         b4.clicked.connect(lambda *_: self.compareMsagRequested.emit())
         row.addWidget(b4)
-        b5 = QPushButton("Settings…")
-        b5.setToolTip("What to check, gap tolerance, overlap scope, and the MSAG extract")
+        b5 = QPushButton(tr("Settings…"))
+        b5.setToolTip(tr("What to check, gap tolerance, overlap scope, and the MSAG extract"))
         b5.clicked.connect(lambda *_: self.settingsRequested.emit("Checks"))
         row.addWidget(b5)
         lay.addLayout(row)
 
         top = QHBoxLayout()
-        self.lbl_summary = QLabel("Not run yet.")
+        self.lbl_summary = QLabel(tr("Not run yet."))
         self.lbl_summary.setWordWrap(True)
         top.addWidget(self.lbl_summary, 1)
         self.cb_filter = combo([("All", ""), ("Errors", V.ERROR), ("Warnings", V.WARNING), ("Info", V.INFO)])
@@ -93,7 +94,7 @@ class ValidationTab(QWidget):
         lay.addLayout(top)
 
         self.table = BoundedTable(0, 5, min_height=120, max_height=280)
-        self.table.setHorizontalHeaderLabels(["Severity", "FID", "Rule", "Side", "Message"])
+        self.table.setHorizontalHeaderLabels([tr("Severity"), "FID", tr("Rule"), tr("Side"), tr("Message")])
         self.table.verticalHeader().setVisible(False)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -120,11 +121,11 @@ class ValidationTab(QWidget):
         lay.addLayout(grid)
         lay.addStretch(1)
         self._results_page = results
-        self.pages.addTab(results, "Centerlines")
+        self.pages.addTab(results, tr("Centerlines"))
 
         checks = QWidget()
         clay = page_into(checks)
-        g = QGroupBox("What to check")
+        g = QGroupBox(tr("What to check"))
         grid = QGridLayout(g)
         self.chk = {}
         for i, (key, label) in enumerate(CHECKS):
@@ -134,22 +135,22 @@ class ValidationTab(QWidget):
         form = QFormLayout()
         self.sp_gap = QSpinBox()
         self.sp_gap.setRange(0, 100000)
-        self.sp_gap.setToolTip("Numbers that may be skipped between consecutive segments before a gap is reported")
-        self.chk_decreasing = QCheckBox("Accept decreasing ranges (FROM > TO)")
+        self.sp_gap.setToolTip(tr("Numbers that may be skipped between consecutive segments before a gap is reported"))
+        self.chk_decreasing = QCheckBox(tr("Accept decreasing ranges (FROM > TO)"))
         self.cb_comm = combo([("Street only", ""), ("Street + MSAG community", "MSAGComm"),
                               ("Street + incorporated municipality", "IncMuni"),
                               ("Street + postal community", "PostComm"), ("Street + ESN", "ESN")])
-        form.addRow("Gap tolerance", self.sp_gap)
-        form.addRow("Overlap scope", self.cb_comm)
+        form.addRow(tr("Gap tolerance"), self.sp_gap)
+        form.addRow(tr("Overlap scope"), self.cb_comm)
         form.addRow(self.chk_decreasing)
-        self.chk_select_overlaps = QCheckBox("Select overlapping ranges after a check")
+        self.chk_select_overlaps = QCheckBox(tr("Select overlapping ranges after a check"))
         form.addRow(self.chk_select_overlaps)
         clay.addWidget(g)
         clay.addLayout(form)
         clay.addWidget(hint("Saved with the centerline automatically."))
         self.checks_page = checks                   # shown on Settings, Checks
 
-        g = QGroupBox("MSAG extract")
+        g = QGroupBox(tr("MSAG extract"))
         form = QFormLayout(g)
         form.addRow(hint("Compare each side of a road to the telephone company's street, community, "
                          "low–high, and odd/even. Load the extract into the project first."))
@@ -163,12 +164,12 @@ class ValidationTab(QWidget):
         self.fc_parity = QgsFieldComboBox()
         self._msag_fields = (self.fc_street, self.fc_comm, self.fc_low, self.fc_high, self.fc_parity)
         self.cb_msag.layerChanged.connect(self._msag_layer_changed)
-        form.addRow("MSAG layer", self.cb_msag)
-        form.addRow("Street", self.fc_street)
-        form.addRow("Community", self.fc_comm)
-        form.addRow("Low", self.fc_low)
-        form.addRow("High", self.fc_high)
-        form.addRow("Odd/even", self.fc_parity)
+        form.addRow(tr("MSAG layer"), self.cb_msag)
+        form.addRow(tr("Street"), self.fc_street)
+        form.addRow(tr("Community"), self.fc_comm)
+        form.addRow(tr("Low"), self.fc_low)
+        form.addRow(tr("High"), self.fc_high)
+        form.addRow(tr("Odd/even"), self.fc_parity)
         form.addRow(hint("Compare to MSAG is on the Check window."))
         clay.addWidget(g)
         clay.addStretch(1)
@@ -231,12 +232,11 @@ class ValidationTab(QWidget):
         counts = {s: sum(1 for i in self.issues if i.severity == s) for s in (V.ERROR, V.WARNING, V.INFO)}
         feats = len({i.fid for i in self.issues if i.fid is not None})
         if not self.issues:
-            self.lbl_summary.setText("<b style='color:#27ae60'>No issues found.</b>")
+            self.lbl_summary.setText(tr("<b style='color:#27ae60'>No issues found.</b>"))
         else:
             n_ov = len(V.overlap_fids(self.issues))
-            self.lbl_summary.setText(f"<b>{counts[V.ERROR]}</b> errors, <b>{counts[V.WARNING]}</b> warnings, "
-                                     f"{counts[V.INFO]} info on {feats} feature(s)"
-                                     + (f" – <b>{n_ov}</b> feature(s) with overlapping ranges" if n_ov else ""))
+            self.lbl_summary.setText(tr('<b>{0}</b> errors, <b>{1}</b> warnings, {2} info on {3} feature(s)').format(counts[V.ERROR], counts[V.WARNING], counts[V.INFO], feats)
+                                     + (tr(' – <b>{0}</b> feature(s) with overlapping ranges').format(n_ov) if n_ov else ""))
         self._fill()
 
     def _visible(self):

@@ -50,6 +50,7 @@ from .ranging_dialogs import RedistributeMethodDialog
 from .validation_tab import ValidationTab
 from .lookup_window import LookupPage
 from .widgets import FittingScroll, Surface, hint, host_groups, page_into
+from ..i18n import tr
 
 TITLE = "NENA Addressing and RCL Tools"
 
@@ -62,7 +63,7 @@ class NenaDock(QDockWidget):
     projectConfigSaved = pyqtSignal()
 
     def __init__(self, iface, watchers, parent=None, street_watchers=None):
-        super().__init__(TITLE, parent)
+        super().__init__(tr("NENA Addressing and RCL Tools"), parent)
         self.street_watchers = street_watchers
         self.setObjectName("NenaRclToolsDock")
         # Message boxes and input dialogs are parented to this (hidden) dock: give them a normal look.
@@ -81,7 +82,7 @@ class NenaDock(QDockWidget):
         header_lay = QVBoxLayout(header)
         header_lay.setContentsMargins(0, 0, 0, 0)
         row = QHBoxLayout()
-        row.addWidget(QLabel("Centerline layer"))
+        row.addWidget(QLabel(tr("Centerline layer")))
         self.cb_layer = QgsMapLayerComboBox()
         self.cb_layer.setFilters(line_layer_filter())
         self.cb_layer.layerChanged.connect(self.set_layer)
@@ -104,9 +105,9 @@ class NenaDock(QDockWidget):
         from .zones_page import ZoneResultsPage, ZonesSettingsPage
         self.zones_settings = ZonesSettingsPage(self)
         self.zone_results = ZoneResultsPage(self)
-        self.validation.pages.addTab(self.zone_results, "Zones")
+        self.validation.pages.addTab(self.zone_results, tr("Zones"))
         self.address_results = AddressResultsPage(self)
-        self.validation.pages.addTab(self.address_results, "Addresses")
+        self.validation.pages.addTab(self.address_results, tr("Addresses"))
         self.ranging.manual_slot.addWidget(self.edit.manual_group)
         self.versions_group = self._versions_group()
         self.schema_page = self._project_page()
@@ -235,12 +236,12 @@ class NenaDock(QDockWidget):
             self._layer_sync = False
 
     def _versions_group(self):
-        group = QGroupBox("Versions")
+        group = QGroupBox(tr("Versions"))
         box = QVBoxLayout(group)
         self._syncing_archive = False
-        self.chk_archive_edits = QCheckBox("Track changes")
-        self.chk_archive_edits.setToolTip("When you save a centerline, street name, address, or driveway, "
-                                          "add a version of that feature to its version table.")
+        self.chk_archive_edits = QCheckBox(tr("Track changes"))
+        self.chk_archive_edits.setToolTip(tr("When you save a centerline, street name, address, or driveway, "
+                                          "add a version of that feature to its version table."))
         self.chk_archive_edits.toggled.connect(self._toggle_archive)
         box.addWidget(self.chk_archive_edits)
         box.addWidget(hint("Version tables sit in the collapsed Versions group of the Layers panel. "
@@ -257,35 +258,35 @@ class NenaDock(QDockWidget):
         """Schema, import, and change tracking. These are project settings, not daily tools."""
         page = QWidget()
         lay = page_into(page)
-        group = QGroupBox("Schema and versions")
+        group = QGroupBox(tr("Schema and versions"))
         box = QVBoxLayout(group)
         box.addWidget(hint("Create the NENA tables, the access-point table, and the lookup lists. "
                            "Copy existing data in, and keep a version of each save."))
-        b_schema = QPushButton("Create schema…")
-        b_schema.setToolTip("Create empty NENA road, street, address, driveway, and access-point tables, "
-                            "plus the lookup lists, in a GeoPackage, File Geodatabase, or database connection.")
+        b_schema = QPushButton(tr("Create schema…"))
+        b_schema.setToolTip(tr("Create empty NENA road, street, address, driveway, and access-point tables, "
+                            "plus the lookup lists, in a GeoPackage, File Geodatabase, or database connection."))
         b_schema.clicked.connect(self.create_schema)
-        b_open = QPushButton("Open existing database…")
-        b_open.setToolTip("Recognize and open existing plugin tables in a GeoPackage, File Geodatabase, "
-                          "or saved QGIS database connection. No tables or data are changed.")
+        b_open = QPushButton(tr("Open existing database…"))
+        b_open.setToolTip(tr("Recognize and open existing plugin tables in a GeoPackage, File Geodatabase, "
+                          "or saved QGIS database connection. No tables or data are changed."))
         b_open.clicked.connect(self.open_schema)
-        b_update = QPushButton("Update schema…")
-        b_update.setToolTip("Add the fields and tables the plugin uses that your existing tables do not have yet. "
-                            "Nothing is removed or replaced, and your data stays.")
+        b_update = QPushButton(tr("Update schema…"))
+        b_update.setToolTip(tr("Add the fields and tables the plugin uses that your existing tables do not have yet. "
+                            "Nothing is removed or replaced, and your data stays."))
         b_update.clicked.connect(self.update_schema)
-        b_calc = QPushButton("Recalculate fields")
-        b_calc.setToolTip("Fill FullName, LSt_FullName, TravelTime, and Hierarchy on every road, and FullName and "
-                          "FullAddr on every address. Saves recalculate them for the features you edit.")
+        b_calc = QPushButton(tr("Recalculate fields"))
+        b_calc.setToolTip(tr("Fill FullName, LSt_FullName, TravelTime, and Hierarchy on every road, and FullName and "
+                          "FullAddr on every address. Saves recalculate them for the features you edit."))
         b_calc.clicked.connect(self.recalculate_fields)
-        b_import = QPushButton("Import…")
-        b_import.setToolTip("Copy existing roads, street names, addresses, and driveways into the schema layers.")
+        b_import = QPushButton(tr("Import…"))
+        b_import.setToolTip(tr("Copy existing roads, street names, addresses, and driveways into the schema layers."))
         b_import.clicked.connect(self.import_schema)
-        b_archive = QPushButton("Versions…")
-        b_archive.setToolTip("Create version tables for those layers in a GeoPackage, File Geodatabase, "
-                             "or database connection. Each save records one version of the feature.")
+        b_archive = QPushButton(tr("Versions…"))
+        b_archive.setToolTip(tr("Create version tables for those layers in a GeoPackage, File Geodatabase, "
+                             "or database connection. Each save records one version of the feature."))
         b_archive.clicked.connect(self.create_archive_schema)
-        b_track = QPushButton("Track changes…")
-        b_track.setToolTip("Turn change tracking on or off (Settings, Editing)")
+        b_track = QPushButton(tr("Track changes…"))
+        b_track.setToolTip(tr("Turn change tracking on or off (Settings, Editing)"))
         b_track.clicked.connect(lambda *_: self.open_settings("Editing"))
         box.addWidget(b_open)
         box.addWidget(b_schema)
@@ -347,14 +348,13 @@ class NenaDock(QDockWidget):
             if fill_unmapped(stored, names):
                 C.save_to_layer(self.layer, stored)      # once, so the save watchers see the new fields
             self.cfg = stored
-            self.lbl_cfg.setText("<i>Configuration loaded from layer.</i>")
+            self.lbl_cfg.setText(tr("<i>Configuration loaded from layer.</i>"))
         else:
             self.cfg = C.PluginConfig()
             self.mapping.load(self.cfg)
             n = self.mapping.apply_auto_map() if self.layer else 0
             self.mapping.store(self.cfg)
-            self.lbl_cfg.setText(f"<i>No stored configuration – {n} field(s) auto-mapped. "
-                                 "Review them under Settings, Fields. Changes save automatically.</i>"
+            self.lbl_cfg.setText(tr('<i>No stored configuration – {0} field(s) auto-mapped. Review them under Settings, Fields. Changes save automatically.</i>').format(n)
                                  if self.layer else "")
         self._load_tabs()
 
@@ -395,15 +395,15 @@ class NenaDock(QDockWidget):
             self.streets.store()
             if self.layer is not None:
                 self._persist()
-                self.lbl_cfg.setText("<i>Configuration stored on layer.</i>")
+                self.lbl_cfg.setText(tr("<i>Configuration stored on layer.</i>"))
             self.addresses.store()
             self.validation.write_msag()
             if hasattr(self, "lookups"):
                 self.lookups.store()
             if self.layer is not None:
-                self._msg("Settings saved.", "Success")
+                self._msg(tr("Settings saved."), "Success")
             else:
-                self._msg("Project settings saved. Choose a centerline layer to store field mapping on it.",
+                self._msg(tr("Project settings saved. Choose a centerline layer to store field mapping on it."),
                           "Success")
         self._guard(do)
 
@@ -452,7 +452,7 @@ class NenaDock(QDockWidget):
             self.streets.store()
             if self.layer is not None:
                 self._persist()
-                self.lbl_cfg.setText("<i>Settings are saved automatically.</i>")
+                self.lbl_cfg.setText(tr("<i>Settings are saved automatically.</i>"))
             self.addresses.store()
             self.validation.write_msag()
             self.projectConfigSaved.emit()
@@ -469,7 +469,7 @@ class NenaDock(QDockWidget):
 
     def auto_map(self):
         n = self.mapping.apply_auto_map()
-        self._msg(f"{n} NENA field(s) matched.", "Info")
+        self._msg(tr('{0} NENA field(s) matched.').format(n), "Info")
 
     def add_fields(self, mandatory_only: bool):
         def do():
@@ -479,20 +479,20 @@ class NenaDock(QDockWidget):
                      if (fd.req == MANDATORY or not mandatory_only)]
             missing = [n for n in names if not self.cfg.mapping.get(n)]
             if not missing:
-                self._msg("Nothing to add – all requested fields are mapped.", "Info")
+                self._msg(tr("Nothing to add – all requested fields are mapped."), "Info")
                 return
-            if QMessageBox.question(self, TITLE, f"Add {len(missing)} field(s) to '{layer.name()}'?\n\n"
+            if QMessageBox.question(self, TITLE, tr("Add {0} field(s) to '{1}'?\n\n").format(len(missing), layer.name())
                                     + ", ".join(missing)) != QMessageBox.StandardButton.Yes:
                 return
             added = add_missing_fields(layer, self.cfg, missing)
             self.mapping.set_layer_fields([f.name() for f in layer.fields()])
             self.mapping.load(self.cfg)
             self._persist()
-            self._msg(f"Added {len(added)} field(s) (in the edit buffer – save the layer to keep them).", "Success")
+            self._msg(tr('Added {0} field(s) (in the edit buffer – save the layer to keep them).').format(len(added)), "Success")
         self._guard(do)
 
     def import_json(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Import NENA RCL configuration", self._last_dir(),
+        path, _ = QFileDialog.getOpenFileName(self, tr("Import NENA RCL configuration"), self._last_dir(),
                                               "JSON (*.json)")
         if not path:
             return
@@ -502,17 +502,17 @@ class NenaDock(QDockWidget):
             self._remember_dir(path)
             self._load_tabs()
             self.autosave()
-            self._msg("Configuration imported and saved.", "Success")
+            self._msg(tr("Configuration imported and saved."), "Success")
         self._guard(do)
 
     def export_json(self):
-        path, _ = QFileDialog.getSaveFileName(self, "Export NENA RCL configuration",
+        path, _ = QFileDialog.getSaveFileName(self, tr("Export NENA RCL configuration"),
                                               os.path.join(self._last_dir(), "nena_rcl_config.json"),
                                               "JSON (*.json)")
         if not path:
             return
         self._guard(lambda: (C.save_to_file(path, self.collect()), self._remember_dir(path),
-                             self._msg(f"Configuration written to {path}", "Success")))
+                             self._msg(tr('Configuration written to {0}').format(path), "Success")))
 
     # ------------------------------------------------------------------ schema / import
     def open_schema(self):
@@ -535,8 +535,7 @@ class NenaDock(QDockWidget):
                 self._opening_existing = False
             if target.path:
                 self._remember_dir(target.path)
-            self._msg(f"Opened {len(opened)} existing NENA table(s). No tables or data were changed. "
-                      "Save the QGIS project to keep these bindings and settings.", "Success")
+            self._msg(tr('Opened {0} existing NENA table(s). No tables or data were changed. Save the QGIS project to keep these bindings and settings.').format(len(opened)), "Success")
 
         self._schema_busy = True
         try:
@@ -563,7 +562,7 @@ class NenaDock(QDockWidget):
             return
         if not checked:
             self._set_archive_enabled(False)
-            self._msg("Change tracking is off.", "Info")
+            self._msg(tr("Change tracking is off."), "Info")
             return
         self._remember_live_layers()
         live, archive = pairing(load_project_config())
@@ -574,17 +573,17 @@ class NenaDock(QDockWidget):
             self._syncing_archive = False
             if QMessageBox.question(
                     self, TITLE,
-                    "Change tracking records each saved insert, update, and delete as a version. "
-                    "Create the version tables now?"
+                    tr("Change tracking records each saved insert, update, and delete as a version. "
+                    "Create the version tables now?")
             ) == QMessageBox.StandardButton.Yes:
                 self.create_archive_schema()
             return
         self._set_archive_enabled(True)
         missing = roles_missing_archive({role: layer is not None for role, layer in live.items()}, ready)
         if missing:
-            self._msg("Change tracking is on. Version tables are still needed for: " + ", ".join(missing) + ".", "Info")
+            self._msg(tr("Change tracking is on. Version tables are still needed for: ") + ", ".join(missing) + ".", "Info")
         else:
-            self._msg("Change tracking is on. Each save adds a version of the feature.", "Info")
+            self._msg(tr("Change tracking is on. Each save adds a version of the feature."), "Info")
 
     def _set_archive_enabled(self, enabled):
         pcfg = load_project_config()
@@ -619,8 +618,8 @@ class NenaDock(QDockWidget):
             if existing and target.replace:
                 if QMessageBox.question(
                         self, TITLE,
-                        "Replace these tables?\n\n" + "\n".join(existing)
-                        + "\n\nOther tables in the file or database stay as they are.") != QMessageBox.StandardButton.Yes:
+                        tr("Replace these tables?\n\n") + "\n".join(existing)
+                        + tr("\n\nOther tables in the file or database stay as they are.")) != QMessageBox.StandardButton.Yes:
                     return
             try:
                 created = create_schema(target, spec["crs"], keys, rcl_tpl, addr_tpl,
@@ -670,7 +669,7 @@ class NenaDock(QDockWidget):
             entries = []
 
             box = QProgressDialog("Starting import…", None, 0, 100, self.iface.mainWindow())
-            box.setWindowTitle("Import")
+            box.setWindowTitle(tr("Import"))
             box.setWindowModality(Qt.WindowModality.ApplicationModal)
             box.setMinimumDuration(0)
             box.setMinimumWidth(460)
@@ -716,7 +715,7 @@ class NenaDock(QDockWidget):
             try:
                 self._with_progress(run)
                 if make_access:
-                    box.setLabelText("Building access points")
+                    box.setLabelText(tr("Building access points"))
                     box.setValue(0)
                     access_note = self._import_access_points()
             finally:
@@ -728,7 +727,7 @@ class NenaDock(QDockWidget):
                 text += "\n\n" + access_note
             QMessageBox.information(self, TITLE, text)
             written = sum(int(entry.get("written") or 0) for entry in entries)
-            self._msg(f"Import finished. {written} feature(s) saved.", "Success")
+            self._msg(tr('Import finished. {0} feature(s) saved.').format(written), "Success")
 
         self._schema_busy = True
         try:
@@ -755,9 +754,9 @@ class NenaDock(QDockWidget):
                     n = D.recalculate("address", addr, acc)
                     done.append(f"{n} address(es)")
             if not done:
-                self._msg("No calculated fields to fill. Add them with Update schema first.", "Info")
+                self._msg(tr("No calculated fields to fill. Add them with Update schema first."), "Info")
                 return
-            self._msg("Recalculated " + " and ".join(done) + ". Save the layers to keep the values.", "Success")
+            self._msg(tr("Recalculated ") + " and ".join(done) + tr(". Save the layers to keep the values."), "Success")
         self._guard(do)
 
     def update_schema(self):
@@ -772,7 +771,7 @@ class NenaDock(QDockWidget):
             pcfg = load_project_config()
             plan = SU.plan_update(pcfg, self.layer, self.cfg)
             if plan.empty:
-                self._msg("Every table already has the fields and tables the plugin uses.", "Success")
+                self._msg(tr("Every table already has the fields and tables the plugin uses."), "Success")
                 return
             dlg = UpdateSchemaDialog(self, plan)
             if not dlg.exec():
@@ -978,7 +977,7 @@ class NenaDock(QDockWidget):
             order = [key for _role, key in archive_roles]
             order += [key for key, _table, _title, _role in LOOKUP_SPECS] + ["exceptions"]
             order += [f"zone_{kind.key}" for kind in reversed(Z.ZONE_KINDS)]
-            order += ["streets", "driveway", "access", "address", "centerline"]
+            order += ["streets", "driveway", "access", "mile", "landmark", "address", "centerline"]
             for key in order:
                 lyr = created.get(key)
                 if lyr is None:
@@ -1032,21 +1031,21 @@ class NenaDock(QDockWidget):
             C.save_to_layer(lyr, cfg)
             QgsProject.instance().addMapLayer(lyr)
             self.cb_layer.setLayer(lyr)
-            self._msg("Template layer created in memory – use Export > Save Features As… "
-                      "to write it to a GeoPackage.", "Success")
+            self._msg(tr("Template layer created in memory – use Export > Save Features As… "
+                      "to write it to a GeoPackage."), "Success")
         self._guard(do)
 
     # ------------------------------------------------------------------ field templates
     def load_template_file(self):
         path, _ = QFileDialog.getOpenFileName(
-            self, "Load NENA field template", self._last_dir(),
+            self, tr("Load NENA field template"), self._last_dir(),
             "Templates (*.gpkg *.shp *.geojson *.json *.csv *.sqlite *.gml *.fgb);;All files (*)")
         if not path:
             return
 
         def choose(names):
-            name, ok = QInputDialog.getItem(self, TITLE, "This file contains several layers.\n"
-                                            "Which one is the road centerline template?", names, 0, False)
+            name, ok = QInputDialog.getItem(self, TITLE, tr("This file contains several layers.\n"
+                                            "Which one is the road centerline template?"), names, 0, False)
             return names.index(name) if ok else None
 
         def do():
@@ -1058,10 +1057,10 @@ class NenaDock(QDockWidget):
     def load_template_layer(self):
         layers = [lyr for lyr in QgsProject.instance().mapLayers().values() if isinstance(lyr, QgsVectorLayer)]
         if not layers:
-            self._msg("No vector layers in the project.", "Info")
+            self._msg(tr("No vector layers in the project."), "Info")
             return
         names = [f"{lyr.name()}  [{lyr.providerType()}]" for lyr in layers]
-        name, ok = QInputDialog.getItem(self, TITLE, "Use the fields of this layer as the template:", names, 0, False)
+        name, ok = QInputDialog.getItem(self, TITLE, tr("Use the fields of this layer as the template:"), names, 0, False)
         if ok:
             self._guard(lambda: self._apply_template(T.from_vector_layer(layers[names.index(name)])))
 
@@ -1077,8 +1076,7 @@ class NenaDock(QDockWidget):
         if self.layer is not None:
             names = [fd.name for fd in template_field_defs(tpl) if not self.cfg.mapping.get(fd.name)]
             if names and QMessageBox.question(
-                    self, TITLE, text + f"\n\n{len(names)} template field(s) are missing on "
-                    f"'{self.layer.name()}'. Add them now?\n\n" + ", ".join(names[:40])
+                    self, TITLE, text + tr("\n\n{0} template field(s) are missing on '{1}'. Add them now?\n\n").format(len(names), self.layer.name()) + ", ".join(names[:40])
                     + (" …" if len(names) > 40 else "")) == QMessageBox.StandardButton.Yes:
                 added = add_missing_fields(self.layer, self.cfg, names)
                 self.mapping.set_layer_fields([f.name() for f in self.layer.fields()])
@@ -1093,17 +1091,17 @@ class NenaDock(QDockWidget):
         self.mapping.load(self.cfg)
         if self.layer is not None:
             self._persist()
-        self._msg("Using the built-in NENA-STA-006.2 schema.", "Info")
+        self._msg(tr("Using the built-in NENA-STA-006.2 schema."), "Info")
 
     def export_template(self):
         self.collect()
         tpl = self.cfg.template or T.builtin_template()
-        path, _ = QFileDialog.getSaveFileName(self, "Export field template",
+        path, _ = QFileDialog.getSaveFileName(self, tr("Export field template"),
                                               os.path.join(self._last_dir(), "nena_rcl_template.json"),
                                               "JSON (*.json)")
         if path:
             self._guard(lambda: (T.save_json(path, tpl), self._remember_dir(path),
-                                 self._msg(f"Template written to {path}", "Success")))
+                                 self._msg(tr('Template written to {0}').format(path), "Success")))
 
     # ------------------------------------------------------------------ ranging
     def run_ranging(self, selected_only: bool, overrides=None, command="NENA: auto-range"):
@@ -1111,8 +1109,7 @@ class NenaDock(QDockWidget):
             layer = self._require_layer()
             self._persist()
             if not selected_only and overrides is None:
-                if QMessageBox.question(self, TITLE, f"Range all {layer.featureCount()} feature(s) of "
-                                        f"'{layer.name()}'?") != QMessageBox.StandardButton.Yes:
+                if QMessageBox.question(self, TITLE, tr("Range all {0} feature(s) of '{1}'?").format(layer.featureCount(), layer.name())) != QMessageBox.StandardButton.Yes:
                     return
             engine = RangeEngine(layer, self.cfg)
             report = self._with_progress(lambda cb: engine.run(selected_only, overrides, cb, command))
@@ -1153,22 +1150,15 @@ class NenaDock(QDockWidget):
                 if xm.get("RoadSide") and xm.get("RCL_NGUID"):
                     linked.append((access, xm["RoadSide"], xm["RCL_NGUID"]))
             box = QMessageBox(self)
-            box.setWindowTitle("Reverse direction")
+            box.setWindowTitle(tr("Reverse direction"))
             box.setIcon(QMessageBox.Icon.Question)
             box.setText(f"Reverse {len(fids)} centerline(s) on '{layer.name()}'?")
             rs = self.collect().ranging
             odd_even = {"O": "odd", "E": "even", "B": "both", "Z": "none"}
             box.setInformativeText(
-                "The line will start at the other end, and left and right follow the new direction. "
-                "Left/right values (ESN, ZIP, community) swap so they stay on the same side of the road, "
-                "and address points and access points on these roads switch side to match.\n\n"
-                "Reverse and re-range (usual): give the roads new ranges in the new direction, with "
-                f"{odd_even.get(rs.left_parity, rs.left_parity)} numbers on the left and "
-                f"{odd_even.get(rs.right_parity, rs.right_parity)} on the right.\n\n"
-                "Reverse only: keep the existing numbers. Each side's From/To and parity move with it, "
-                "so they now read the other way.")
-            rerange = box.addButton("Reverse and re-range", QMessageBox.ButtonRole.AcceptRole)
-            only = box.addButton("Reverse only", QMessageBox.ButtonRole.AcceptRole)
+                tr("The line will start at the other end, and left and right follow the new direction. Left/right values (ESN, ZIP, community) swap so they stay on the same side of the road, and address points and access points on these roads switch side to match.\n\nReverse and re-range (usual): give the roads new ranges in the new direction, with {0} numbers on the left and {1} on the right.\n\nReverse only: keep the existing numbers. Each side's From/To and parity move with it, so they now read the other way.").format(odd_even.get(rs.left_parity, rs.left_parity), odd_even.get(rs.right_parity, rs.right_parity)))
+            rerange = box.addButton(tr("Reverse and re-range"), QMessageBox.ButtonRole.AcceptRole)
+            only = box.addButton(tr("Reverse only"), QMessageBox.ButtonRole.AcceptRole)
             box.addButton(QMessageBox.StandardButton.Cancel)
             box.setDefaultButton(rerange)
             box.exec()
@@ -1181,7 +1171,7 @@ class NenaDock(QDockWidget):
             text = f"Reversed {result['lines']} centerline(s)."
             if result["linked"]:
                 text += f" {result['linked']} address/access point side(s) switched to match."
-            self._msg(text + " Undo puts them back. Save the layers to keep it.", "Success")
+            self._msg(text + tr(" Undo puts them back. Save the layers to keep it."), "Success")
             if clicked is rerange:
                 self.run_ranging(True)
         self._guard(do)
@@ -1200,16 +1190,13 @@ class NenaDock(QDockWidget):
             except ConfigError as exc:
                 if str(exc) != "NO_ONEWAY_FIELD":
                     raise
-                if QMessageBox.question(self, TITLE, f"'{layer.name()}' has no OneWay field matched. "
-                                        "Add the NENA OneWay field now?") != QMessageBox.StandardButton.Yes:
+                if QMessageBox.question(self, TITLE, tr("'{0}' has no OneWay field matched. Add the NENA OneWay field now?").format(layer.name())) != QMessageBox.StandardButton.Yes:
                     return
                 add_missing_fields(layer, self.collect(), ["OneWay"])
                 self._persist()
                 n = set_one_way(layer, self.collect(), fids, value)
             label = {"B": "two-way (B)", "FT": "one-way From → To (FT)", "TF": "one-way To → From (TF)"}
-            self._msg(f"{n} centerline(s) marked {label.get(value, 'with no one-way value')}. "
-                      "Red arrows show the direction of travel once the layer has the NENA style. "
-                      "Save the layer to keep it.", "Success")
+            self._msg(tr('{0} centerline(s) marked {1}. Red arrows show the direction of travel once the layer has the NENA style. Save the layer to keep it.').format(n, label.get(value, 'with no one-way value')), "Success")
             layer.triggerRepaint()
         self._guard(do)
 
@@ -1225,11 +1212,11 @@ class NenaDock(QDockWidget):
                                   "first, so the plugin knows which layers to style.")
             if ask and QMessageBox.question(
                     self, TITLE,
-                    "Apply the NENA map style to these layers?\n\n" + "\n".join(names)
-                    + "\n\nRoads get a road look with arrows showing their direction, a green dot where each "
+                    tr("Apply the NENA map style to these layers?\n\n") + "\n".join(names)
+                    + tr("\n\nRoads get a road look with arrows showing their direction, a green dot where each "
                       "line starts and a red square where it ends. Address points become houses with their "
                       "number.\n\nYour current style is kept. Switch back any time: right-click the layer → "
-                      "Styles.") != QMessageBox.StandardButton.Yes:
+                      "Styles.")) != QMessageBox.StandardButton.Yes:
                 return
             done = S.apply_styles(pcfg, self.layer, layers)
             with contextlib.suppress(Exception):  # the legend refreshes on its own later
@@ -1238,7 +1225,7 @@ class NenaDock(QDockWidget):
                     if lyr is not None:
                         view.refreshLayerSymbology(lyr.id())
             if ask:
-                self._msg(f"Styled {len(done)} layer(s): " + ", ".join(done) + ".", "Success")
+                self._msg(tr('Styled {0} layer(s): ').format(len(done)) + ", ".join(done) + ".", "Success")
         self._guard(do)
 
     # ------------------------------------------------------------------ edit tools
@@ -1248,10 +1235,10 @@ class NenaDock(QDockWidget):
             self._persist()
             n = apply_split_policies(layer, self.cfg)
             if n:
-                self._msg(f"Split policies set on {n} mapped field(s).", "Success")
+                self._msg(tr('Split policies set on {0} mapped field(s).').format(n), "Success")
             else:
-                self._msg("This QGIS version does not support field split policies; "
-                          "set them in Layer Properties > Attributes Form.", "Warning")
+                self._msg(tr("This QGIS version does not support field split policies; "
+                          "set them in Layer Properties > Attributes Form."), "Warning")
         self._guard(do)
 
     def populate_ids(self, selected_only: bool):
@@ -1263,7 +1250,7 @@ class NenaDock(QDockWidget):
             extra = ""
             if n_site or n_dw:
                 extra = f" Address points: {n_site} Site_NGUID(s); driveways: {n_dw} DW_NGUID(s)."
-            self._msg(f"{n_ids} road NGUID(s) and {n_ag} DiscrpAgID value(s) written.{extra}", "Success")
+            self._msg(tr('{0} road NGUID(s) and {1} DiscrpAgID value(s) written.{2}').format(n_ids, n_ag, extra), "Success")
         self._guard(do)
 
     # ------------------------------------------------------------------ validation
@@ -1273,7 +1260,7 @@ class NenaDock(QDockWidget):
             self._persist()
             self.open_page(self.validation)
             self.validation.pages.setCurrentIndex(0)
-            self.validation.lbl_summary.setText("Checking centerlines…")
+            self.validation.lbl_summary.setText(tr("Checking centerlines…"))
             v = Validator(layer, self.cfg)
 
             def work(cb):
@@ -1305,7 +1292,7 @@ class NenaDock(QDockWidget):
                 fids = V.overlap_fids(issues)
                 if fids:
                     layer.selectByIds(fids)
-                    self._msg(f"{len(fids)} feature(s) with overlapping address ranges selected.", "Warning")
+                    self._msg(tr('{0} feature(s) with overlapping address ranges selected.').format(len(fids)), "Warning")
         self._guard(do)
 
     def find_overlaps(self, selected_only: bool = False):
@@ -1315,7 +1302,7 @@ class NenaDock(QDockWidget):
             self._persist()
             self.open_page(self.validation)
             self.validation.pages.setCurrentIndex(0)
-            self.validation.lbl_summary.setText("Checking overlaps…")
+            self.validation.lbl_summary.setText(tr("Checking overlaps…"))
             v = Validator(layer, self.cfg)
 
             def work(cb):
@@ -1333,10 +1320,9 @@ class NenaDock(QDockWidget):
             fids = V.overlap_fids(issues)
             layer.selectByIds(fids)
             if fids:
-                self._msg(f"{len(fids)} feature(s) with overlapping address ranges selected "
-                          f"({sum(1 for i in issues if i.code in V.OVERLAP_CODES)} overlap(s)).", "Warning")
+                self._msg(tr('{0} feature(s) with overlapping address ranges selected ({1} overlap(s)).').format(len(fids), sum(1 for i in issues if i.code in V.OVERLAP_CODES)), "Warning")
             else:
-                self._msg("No overlapping address ranges found.", "Success")
+                self._msg(tr("No overlapping address ranges found."), "Success")
         self._guard(do)
 
     def select_fids(self, fids):
@@ -1357,17 +1343,17 @@ class NenaDock(QDockWidget):
 
     def export_issues_csv(self):
         if not self.validation.issues:
-            self._msg("Run a validation first.", "Info")
+            self._msg(tr("Run a validation first."), "Info")
             return
-        path, _ = QFileDialog.getSaveFileName(self, "Export issues", os.path.join(self._last_dir(),
+        path, _ = QFileDialog.getSaveFileName(self, tr("Export issues"), os.path.join(self._last_dir(),
                                               "nena_rcl_issues.csv"), "CSV (*.csv)")
         if path:
             self._guard(lambda: (export_csv(path, self.validation.issues, self.layer.name() if self.layer else ""),
-                                 self._remember_dir(path), self._msg(f"Issues written to {path}", "Success")))
+                                 self._remember_dir(path), self._msg(tr('Issues written to {0}').format(path), "Success")))
 
     def load_issues_layer(self):
         if not self.validation.issues or self.layer is None:
-            self._msg("Run a validation first.", "Info")
+            self._msg(tr("Run a validation first."), "Info")
             return
         self._guard(lambda: QgsProject.instance().addMapLayer(issues_layer(self.layer, self.validation.issues)))
 
@@ -1379,7 +1365,7 @@ class NenaDock(QDockWidget):
             fids = layer.selectedFeatureIds() or None
             n = fill_empty_defaults(layer, cfg, fids)
             where = "selected centerline(s)" if fids else "centerline(s)"
-            self._msg(f"Filled empty fields on {n} {where}.", "Success")
+            self._msg(tr('Filled empty fields on {0} {1}.').format(n, where), "Success")
         self._guard(do)
 
     def fill_range_gaps(self):
@@ -1389,7 +1375,7 @@ class NenaDock(QDockWidget):
             self._persist()
             fids = layer.selectedFeatureIds() or None
             n = fill_range_gaps(layer, cfg, fids)
-            self._msg(f"Closed the range gap on {n} centerline(s).", "Success" if n else "Info")
+            self._msg(tr('Closed the range gap on {0} centerline(s).').format(n), "Success" if n else "Info")
         self._guard(do)
 
     def split_existing_roads(self):
@@ -1408,10 +1394,9 @@ class NenaDock(QDockWidget):
                 if crossings:
                     extra += f" {len(crossings)} still change partway along."
             if not rep["split"]:
-                self._msg("No selected road meets another road in the middle.", "Info")
+                self._msg(tr("No selected road meets another road in the middle."), "Info")
                 return
-            self._msg(f"Split {rep['split']} road(s) at intersections, "
-                      f"{rep['new_pieces']} new section(s).{extra}", "Success")
+            self._msg(tr('Split {0} road(s) at intersections, {1} new section(s).{2}').format(rep['split'], rep['new_pieces'], extra), "Success")
         self._guard(do)
 
     def split_where_side_changes(self):
@@ -1427,10 +1412,9 @@ class NenaDock(QDockWidget):
             rep = split_where_side_changes(layer, cfg, pcfg, fids)
             if not rep["split"]:
                 note = f" {rep['skipped'][0]}" if rep["skipped"] else ""
-                self._msg("No road changes side along its length." + note, "Info")
+                self._msg(tr("No road changes side along its length.") + note, "Info")
                 return
-            self._msg(f"Split {rep['split']} road(s) where the side changes, {rep['pieces']} new section(s). "
-                      f"{rep['addresses']} address(es) copied from the new side.", "Success")
+            self._msg(tr('Split {0} road(s) where the side changes, {1} new section(s). {2} address(es) copied from the new side.').format(rep['split'], rep['pieces'], rep['addresses']), "Success")
         self._guard(do)
 
     def compare_msag(self):
@@ -1442,9 +1426,9 @@ class NenaDock(QDockWidget):
             issues = compare_msag(layer, cfg, pcfg.msag)
             self.validation.set_issues(issues)
             if issues:
-                self._msg(f"MSAG comparison found {len(issues)} difference(s).", "Info")
+                self._msg(tr('MSAG comparison found {0} difference(s).').format(len(issues)), "Info")
             else:
-                self._msg("Centerlines match the MSAG extract.", "Success")
+                self._msg(tr("Centerlines match the MSAG extract."), "Success")
         self._guard(do)
 
     # ------------------------------------------------------------------ helpers
@@ -1471,7 +1455,7 @@ class NenaDock(QDockWidget):
         row = QWidget()
         lay = QHBoxLayout(row)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.addWidget(QLabel("Centerline"))
+        lay.addWidget(QLabel(tr("Centerline")))
         combo = QgsMapLayerComboBox()
         combo.setFilters(line_layer_filter())
         combo.setAllowEmptyLayer(True)
@@ -1528,7 +1512,7 @@ class NenaDock(QDockWidget):
         for bar in bars:
             bar.setValue(0)
         for lab in self._progress_labels:
-            lab.setText("Working…")
+            lab.setText(tr("Working…"))
 
         def cb(pct, text=None):
             value = max(0, min(100, int(pct)))
@@ -1559,7 +1543,7 @@ class NenaDock(QDockWidget):
             import traceback
             from qgis.core import QgsMessageLog
             QgsMessageLog.logMessage(traceback.format_exc(), TITLE, msg_level("Critical"))
-            self._msg(f"Unexpected error: {exc} (details in the Log Messages panel)", "Critical")
+            self._msg(tr('Unexpected error: {0} (details in the Log Messages panel)').format(exc), "Critical")
 
     def _msg(self, text, level="Info"):
         self.iface.messageBar().pushMessage(TITLE, text, level=msg_level(level), duration=6)

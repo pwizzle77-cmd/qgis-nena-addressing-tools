@@ -13,6 +13,7 @@ from ..core.schema import DIRECTIONAL_DOMAIN
 from ..core.streets import names as N
 from ..core.streets.street_types import OFFICIAL_TYPES, display_type, type_list
 from .widgets import NormalDialog, hint
+from ..i18n import tr
 
 PART_LABELS = {
     "St_PreMod": "Pre modifier", "St_PreDir": "Pre directional", "St_PreTyp": "Pre type",
@@ -63,9 +64,9 @@ class NameDialog(NormalDialog):
             form.addRow(PART_LABELS[p], w)
         self.ed_scope = QLineEdit(scope or "")
         self.ed_scope.setEnabled(scope_enabled)
-        self.ed_scope.setToolTip("Uniqueness scope value (only used when names are unique per field value)")
+        self.ed_scope.setToolTip(tr("Uniqueness scope value (only used when names are unique per field value)"))
         self.ed_scope.textChanged.connect(self._update)
-        form.addRow("Scope", self.ed_scope)
+        form.addRow(tr("Scope"), self.ed_scope)
         lay.addLayout(form)
         self.lbl_full = QLabel()
         self.lbl_full.setTextFormat(Qt.TextFormat.RichText)
@@ -74,7 +75,7 @@ class NameDialog(NormalDialog):
         self.lbl_check.setWordWrap(True)
         self.lbl_check.setTextFormat(Qt.TextFormat.RichText)
         lay.addWidget(self.lbl_check)
-        self.chk_alias = QCheckBox("Keep the old name as a retired alias")
+        self.chk_alias = QCheckBox(tr("Keep the old name as a retired alias"))
         self.chk_alias.setChecked(keep_alias)
         self.chk_alias.setVisible(show_alias)
         lay.addWidget(self.chk_alias)
@@ -109,10 +110,10 @@ class NameDialog(NormalDialog):
 
     def _update(self, *args):
         parts = self.parts()
-        self.lbl_full.setText(f"Full name: <b>{N.full_name(parts) or '—'}</b>")
+        self.lbl_full.setText(tr('Full name: <b>{0}</b>').format(N.full_name(parts) or '—'))
         ok_btn = self.buttons.button(QDialogButtonBox.StandardButton.Ok)
         if not parts["St_Name"]:
-            self.lbl_check.setText("<span style='color:#c0392b'>A street name is required.</span>")
+            self.lbl_check.setText(tr("<span style='color:#c0392b'>A street name is required.</span>"))
             ok_btn.setEnabled(False)
             return
         conflicts = []
@@ -120,7 +121,7 @@ class NameDialog(NormalDialog):
             try:
                 conflicts = self.check(parts, self.scope())
             except ConfigError as exc:
-                self.lbl_check.setText(f"<span style='color:#c0392b'>{exc}</span>")
+                self.lbl_check.setText(tr("<span style='color:#c0392b'>{0}</span>").format(exc))
                 ok_btn.setEnabled(False)
                 return
         blocking = [c for c in conflicts if c.blocking]
@@ -139,7 +140,7 @@ class BuildDialog(NormalDialog):
 
     def __init__(self, parent, report):
         super().__init__(parent)
-        self.setWindowTitle("Build master street names from centerlines")
+        self.setWindowTitle(tr("Build master street names from centerlines"))
         self.resize(640, 560)
         self.report = report
         lay = QVBoxLayout(self)
@@ -149,7 +150,7 @@ class BuildDialog(NormalDialog):
             f"skipped). <b>{n_var}</b> name(s) are spelled more than one way – the bold spelling is used for "
             "the master record. Double-click another spelling to use it instead."))
         self.tree = QTreeWidget()
-        self.tree.setHeaderLabels(["Name / spelling", "Segments", "Scope"])
+        self.tree.setHeaderLabels([tr("Name / spelling"), tr("Segments"), tr("Scope")])
         self.tree.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         self.tree.itemDoubleClicked.connect(self._choose)
         for g in sorted(report.groups, key=lambda g: (not g.is_variant, g.key)):
@@ -169,15 +170,15 @@ class BuildDialog(NormalDialog):
         if report.soundalikes:
             names = "; ".join(" / ".join(g.label(g.chosen) for g in grp) for grp in report.soundalikes[:10])
             lay.addWidget(hint(f"<b>Sound-alike names</b> (check they are really different roads): {names}"))
-        self.chk_rewrite = QCheckBox("Rewrite centerline and address names to the chosen spelling")
+        self.chk_rewrite = QCheckBox(tr("Rewrite centerline and address names to the chosen spelling"))
         self.chk_rewrite.setChecked(True)
-        self.chk_addr = QCheckBox("Also link address points with matching names")
+        self.chk_addr = QCheckBox(tr("Also link address points with matching names"))
         self.chk_addr.setChecked(True)
-        self.chk_overwrite = QCheckBox("Re-link features that already have a valid StreetID")
+        self.chk_overwrite = QCheckBox(tr("Re-link features that already have a valid StreetID"))
         for w in (self.chk_rewrite, self.chk_addr, self.chk_overwrite):
             lay.addWidget(w)
         bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Cancel)
-        self.btn_build = QPushButton("Build")
+        self.btn_build = QPushButton(tr("Build"))
         bb.addButton(self.btn_build, QDialogButtonBox.ButtonRole.AcceptRole)
         bb.accepted.connect(self.accept)
         bb.rejected.connect(self.reject)
@@ -198,13 +199,13 @@ class IssuesDialog(NormalDialog):
 
     def __init__(self, parent, issues_by_role):
         super().__init__(parent)
-        self.setWindowTitle("Street name check")
+        self.setWindowTitle(tr("Street name check"))
         self.resize(720, 460)
         lay = QVBoxLayout(self)
         total = sum(len(v) for v in issues_by_role.values())
-        lay.addWidget(QLabel(f"{total} issue(s)" if total else "No street-name issues found."))
+        lay.addWidget(QLabel(tr('{0} issue(s)').format(total) if total else tr("No street-name issues found.")))
         self.table = QTableWidget(0, 5)
-        self.table.setHorizontalHeaderLabels(["Layer", "Severity", "FID", "Rule", "Message"])
+        self.table.setHorizontalHeaderLabels([tr("Layer"), tr("Severity"), "FID", tr("Rule"), tr("Message")])
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.verticalHeader().setVisible(False)
@@ -218,11 +219,11 @@ class IssuesDialog(NormalDialog):
                 self.table.setItem(r, c, it)
         lay.addWidget(self.table, 1)
         row = QHBoxLayout()
-        b = QPushButton("Select in layer")
+        b = QPushButton(tr("Select in layer"))
         b.clicked.connect(self._select)
         row.addWidget(b)
         row.addStretch(1)
-        close = QPushButton("Close")
+        close = QPushButton(tr("Close"))
         close.clicked.connect(self.accept)
         row.addWidget(close)
         lay.addLayout(row)
@@ -242,7 +243,7 @@ class StreetTypesDialog(NormalDialog):
 
     def __init__(self, parent, settings):
         super().__init__(parent)
-        self.setWindowTitle("Street types")
+        self.setWindowTitle(tr("Street types"))
         self.resize(460, 520)
         lay = QVBoxLayout(self)
         lay.addWidget(hint(
@@ -255,34 +256,34 @@ class StreetTypesDialog(NormalDialog):
         lay.addWidget(self.lst, 1)
         row = QHBoxLayout()
         self.ed_add = QLineEdit()
-        self.ed_add.setPlaceholderText("Add a local type")
+        self.ed_add.setPlaceholderText(tr("Add a local type"))
         self.ed_add.returnPressed.connect(self._add)
         row.addWidget(self.ed_add, 1)
-        b = QPushButton("Add")
+        b = QPushButton(tr("Add"))
         b.clicked.connect(self._add)
         row.addWidget(b)
-        b = QPushButton("Remove")
+        b = QPushButton(tr("Remove"))
         b.clicked.connect(self._remove)
         row.addWidget(b)
         lay.addLayout(row)
-        lay.addWidget(QLabel("Local abbreviations (short form, then the spelled type)"))
+        lay.addWidget(QLabel(tr("Local abbreviations (short form, then the spelled type)")))
         self.tbl = QTableWidget(0, 2)
-        self.tbl.setHorizontalHeaderLabels(["Abbreviation", "Spelled type"])
+        self.tbl.setHorizontalHeaderLabels([tr("Abbreviation"), tr("Spelled type")])
         self.tbl.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         for key, value in (settings.abbreviations or {}).items():
             self._add_abbr(key, value)
         lay.addWidget(self.tbl)
         row = QHBoxLayout()
-        b = QPushButton("Add abbreviation")
+        b = QPushButton(tr("Add abbreviation"))
         b.clicked.connect(lambda *_: self._add_abbr("", ""))
         row.addWidget(b)
-        b = QPushButton("Remove abbreviation")
+        b = QPushButton(tr("Remove abbreviation"))
         b.clicked.connect(self._remove_abbr)
         row.addWidget(b)
         row.addStretch(1)
         lay.addLayout(row)
         bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-        reset = bb.addButton("Reset to built-in", QDialogButtonBox.ButtonRole.ResetRole)
+        reset = bb.addButton(tr("Reset to built-in"), QDialogButtonBox.ButtonRole.ResetRole)
         reset.clicked.connect(self._reset)
         bb.accepted.connect(self.accept)
         bb.rejected.connect(self.reject)

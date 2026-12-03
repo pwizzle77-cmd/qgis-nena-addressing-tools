@@ -13,6 +13,7 @@ from ..core.project_config import resolve_layer
 from ..core.schema import ONEWAY_DOMAIN, PARITY_DOMAIN, RCL_FIELDS, YES_NO_DOMAIN, MANDATORY, CONDITIONAL, auto_map
 from ..core.template import effective_fields
 from .widgets import BoundedTable, combo, hint, page_into, set_combo_data
+from ..i18n import tr
 
 try:
     from qgis.core import Qgis
@@ -58,10 +59,10 @@ class MappingTab(QWidget):
                            "and into <b>LastUpdatedBy</b>. Windows authentication uses the Windows user."))
 
         trow = QHBoxLayout()
-        self.lbl_template = QLabel("Template: built-in NENA-STA-006.2")
+        self.lbl_template = QLabel(tr("Template: built-in NENA-STA-006.2"))
         self.lbl_template.setWordWrap(True)
         trow.addWidget(self.lbl_template, 1)
-        self.btn_template = QPushButton("Field template ▾")
+        self.btn_template = QPushButton(tr("Field template ▾"))
         menu = QMenu(self.btn_template)
         for text, sig in (("Load from file (GeoPackage, shapefile, GeoJSON, JSON, CSV)…",
                            self.loadTemplateFileRequested),
@@ -79,7 +80,7 @@ class MappingTab(QWidget):
         lay.addLayout(trow)
 
         top = QHBoxLayout()
-        self.chk_optional = QCheckBox("Show optional fields")
+        self.chk_optional = QCheckBox(tr("Show optional fields"))
         self.chk_optional.setChecked(False)
         self.chk_optional.toggled.connect(self._apply_filter)
         top.addWidget(self.chk_optional)
@@ -89,7 +90,7 @@ class MappingTab(QWidget):
         lay.addLayout(top)
 
         self.table = BoundedTable(0, 4, min_height=160, max_height=360)
-        self.table.setHorizontalHeaderLabels(["NENA field", "Req", "Layer field", "Description"])
+        self.table.setHorizontalHeaderLabels([tr("NENA field"), tr("Req"), tr("Layer field"), tr("Description")])
         self.table.verticalHeader().setVisible(False)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         hh = self.table.horizontalHeader()
@@ -101,10 +102,10 @@ class MappingTab(QWidget):
         lay.addWidget(self.table, 1)
 
         key_row = QHBoxLayout()
-        key_row.addWidget(QLabel("Street key"))
+        key_row.addWidget(QLabel(tr("Street key")))
         self.ed_key = QLineEdit()
-        self.ed_key.setToolTip("NENA fields (comma separated) whose values together identify a street. "
-                               "Segments are chained and overlap-checked per street key.")
+        self.ed_key.setToolTip(tr("NENA fields (comma separated) whose values together identify a street. "
+                               "Segments are chained and overlap-checked per street key."))
         key_row.addWidget(self.ed_key, 1)
         lay.addLayout(key_row)
 
@@ -128,7 +129,7 @@ class MappingTab(QWidget):
             grid.addWidget(b, i // 2, i % 2)
         lay.addLayout(grid)
 
-        g = QGroupBox("Left and right side of the road")
+        g = QGroupBox(tr("Left and right side of the road"))
         v = QVBoxLayout(g)
         v.addWidget(hint("A road can sit between two ZIP codes, communities, or ESNs. "
                          "Pick the polygon for each, then calculate. A new address copies the side it is on."))
@@ -144,7 +145,7 @@ class MappingTab(QWidget):
             h = QHBoxLayout(row)
             h.setContentsMargins(0, 0, 0, 0)
             h.addWidget(lcb, 2)
-            h.addWidget(QLabel("Field"))
+            h.addWidget(QLabel(tr("Field")))
             h.addWidget(fcb, 1)
             form.addRow(label, row)
             self._boundary[key] = (lcb, fcb)
@@ -156,24 +157,24 @@ class MappingTab(QWidget):
         cform = QFormLayout()
         self.city_layer, self.city_field = self._layer_field_row(cform, "City limits")
         self.ed_outside = QLineEdit(OUTSIDE_DEFAULT)
-        self.ed_outside.setToolTip("IncMuni written on a side that is not inside any city limits polygon. "
-                                   "NENA uses \"Unincorporated\".")
-        cform.addRow("Outside city limits", self.ed_outside)
+        self.ed_outside.setToolTip(tr("IncMuni written on a side that is not inside any city limits polygon. "
+                                   "NENA uses \"Unincorporated\"."))
+        cform.addRow(tr("Outside city limits"), self.ed_outside)
         self.sp_depth = QDoubleSpinBox()
         self.sp_depth.setRange(3.0, 500.0)
         self.sp_depth.setDecimals(0)
         self.sp_depth.setSuffix(" m")
         self.sp_depth.setValue(CITY_DEPTH_DEFAULT_M)
-        self.sp_depth.setToolTip("How far off the road to look. Limits are often drawn on the right-of-way line, "
+        self.sp_depth.setToolTip(tr("How far off the road to look. Limits are often drawn on the right-of-way line, "
                                  "not the centerline, so each side is checked at several points out to this "
                                  "distance and the majority wins. Use a bit more than your widest right-of-way "
-                                 "(40 m is about 130 ft).")
-        cform.addRow("Look out from road", self.sp_depth)
+                                 "(40 m is about 130 ft)."))
+        cform.addRow(tr("Look out from road"), self.sp_depth)
         self.uninc_layer, self.uninc_field = self._layer_field_row(cform, "Unincorporated community")
         v.addLayout(cform)
         v.addWidget(hint("Postal community, neighborhood, and county use the same left and right fields."))
         self.tbl_rules = BoundedTable(0, 3, min_height=110, max_height=200)
-        self.tbl_rules.setHorizontalHeaderLabels(["Polygon layer", "Copy field", "Into"])
+        self.tbl_rules.setHorizontalHeaderLabels([tr("Polygon layer"), tr("Copy field"), tr("Into")])
         self.tbl_rules.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         v.addWidget(self.tbl_rules)
         grid = QGridLayout()
@@ -191,7 +192,7 @@ class MappingTab(QWidget):
         v.addLayout(grid)
         self.side_group = g
 
-        g = QGroupBox("Values that rarely change")
+        g = QGroupBox(tr("Values that rarely change"))
         dv = QVBoxLayout(g)
         dv.addWidget(hint("Fills <b>empty</b> fields only. A value already on the feature stays. "
                           "Leave parity blank when ranging should set odd and even."))
@@ -214,15 +215,15 @@ class MappingTab(QWidget):
         dv.addLayout(form)
         status = self._def_widgets.get("RoadStatus")
         if status is not None:
-            status.setPlaceholderText("ACT")
-            status.setToolTip("The road-status code new roads get (ACT = Active, PROP = Proposed, "
-                              "PRIV = Private…; see Lookup tables, Road statuses)")
+            status.setPlaceholderText(tr("ACT"))
+            status.setToolTip(tr("The road-status code new roads get (ACT = Active, PROP = Proposed, "
+                              "PRIV = Private…; see Lookup tables, Road statuses)"))
         dv.addWidget(hint("New roads get road status <b>ACT</b> (Active) and road class <b>Local</b> unless you "
                           "change them here. Clear a box to stop filling that field. With lookup tables, road "
                           "status, road class and agency follow the value ticked <b>Default</b> in "
                           "<b>Lookup tables</b> and are greyed out here."))
         self.tbl_defaults = BoundedTable(0, 2, min_height=70, max_height=140)
-        self.tbl_defaults.setHorizontalHeaderLabels(["Field", "Default"])
+        self.tbl_defaults.setHorizontalHeaderLabels([tr("Field"), tr("Default")])
         self.tbl_defaults.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         dv.addWidget(self.tbl_defaults)
         row = QHBoxLayout()
@@ -247,7 +248,7 @@ class MappingTab(QWidget):
         h = QHBoxLayout(row)
         h.setContentsMargins(0, 0, 0, 0)
         h.addWidget(lcb, 2)
-        h.addWidget(QLabel("Field"))
+        h.addWidget(QLabel(tr("Field")))
         h.addWidget(fcb, 1)
         form.addRow(label, row)
         return lcb, fcb
@@ -327,7 +328,7 @@ class MappingTab(QWidget):
             self._set_widget(widget, value)
             widget.setEnabled(name not in governed)
             if name in governed:
-                widget.setToolTip("Set by the value ticked Default in Lookup tables")
+                widget.setToolTip(tr("Set by the value ticked Default in Lookup tables"))
         for name in governed:
             values.pop(name, None)
         self.tbl_defaults.setRowCount(0)
@@ -463,7 +464,7 @@ class MappingTab(QWidget):
             req.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             self.table.setItem(row, 1, req)
             cb = QComboBox()
-            cb.addItem("— not mapped —", "")
+            cb.addItem(tr("— not mapped —"), "")
             for n in self._layer_fields:
                 cb.addItem(n, n)
             cb.setCurrentIndex(max(cb.findData(current.get(fd.name) or ""), 0))
@@ -482,11 +483,10 @@ class MappingTab(QWidget):
         self._defs = effective_fields(template)
         if template and template.get("fields"):
             src = template.get("source") or ""
-            self.lbl_template.setText(f"Template: <b>{template.get('name', 'custom')}</b> "
-                                      f"({len(template['fields'])} fields)")
+            self.lbl_template.setText(tr('Template: <b>{0}</b> ({1} fields)').format(template.get('name', 'custom'), len(template['fields'])))
             self.lbl_template.setToolTip(src)
         else:
-            self.lbl_template.setText("Template: built-in NENA-STA-006.2")
+            self.lbl_template.setText(tr("Template: built-in NENA-STA-006.2"))
             self.lbl_template.setToolTip("")
         self._build_rows()
 
@@ -532,10 +532,10 @@ class MappingTab(QWidget):
         missing = [fd.name for fd in self._defs
                    if fd.req == MANDATORY and not self._combos[fd.name].currentData()]
         if missing:
-            self.lbl_status.setText(f"<span style='color:#c0392b'>{len(missing)} mandatory unmapped</span>")
+            self.lbl_status.setText(tr("<span style='color:#c0392b'>{0} mandatory unmapped</span>").format(len(missing)))
             self.lbl_status.setToolTip(", ".join(missing))
         else:
-            self.lbl_status.setText("<span style='color:#27ae60'>All mandatory fields mapped</span>")
+            self.lbl_status.setText(tr("<span style='color:#27ae60'>All mandatory fields mapped</span>"))
             self.lbl_status.setToolTip("")
         for row, fd in enumerate(self._defs):
             item = self.table.item(row, 0)

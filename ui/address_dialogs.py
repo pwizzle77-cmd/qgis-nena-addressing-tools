@@ -10,6 +10,7 @@ from qgis.PyQt.QtWidgets import (QAbstractItemView, QComboBox, QDialogButtonBox,
 from ..core.addressing.ssap import PLACEMENT_VALUES
 from ..core.landmarks import LANDMARK_TYPES
 from .widgets import NormalDialog, hint
+from ..i18n import tr
 
 
 class AddressDialog(NormalDialog):
@@ -20,7 +21,7 @@ class AddressDialog(NormalDialog):
         # The extra arguments stay so older callers still load.
         # Place address does not draw a driveway. Draw driveway is its own tool.
         super().__init__(parent)
-        self.setWindowTitle("New address")
+        self.setWindowTitle(tr("New address"))
         self.plan = plan
         lay = QVBoxLayout(self)
         res = plan.result
@@ -44,29 +45,29 @@ class AddressDialog(NormalDialog):
             self.cb_choice.setVisible(False)
             self.sp_number.setValue(res.number or 0)
         row.addWidget(self.sp_number)
-        row.addWidget(QLabel("suffix"))
+        row.addWidget(QLabel(tr("suffix")))
         row.addWidget(self.ed_suffix)
         row.addWidget(self.cb_choice)
-        form.addRow("Number", row)
+        form.addRow(tr("Number"), row)
         self.cb_unit_type = QComboBox()
         self.cb_unit_type.addItem("", "")
         for code, label in unit_types or ():
             self.cb_unit_type.addItem(label, code)
-        form.addRow("Unit type", self.cb_unit_type)
+        form.addRow(tr("Unit type"), self.cb_unit_type)
         self.ed_unit = QLineEdit()
-        form.addRow("Unit", self.ed_unit)
+        form.addRow(tr("Unit"), self.ed_unit)
         self.ed_landmark = QLineEdit()
-        self.ed_landmark.setPlaceholderText("optional name, when this address is also a landmark")
-        form.addRow("Landmark", self.ed_landmark)
+        self.ed_landmark.setPlaceholderText(tr("optional name, when this address is also a landmark"))
+        form.addRow(tr("Landmark"), self.ed_landmark)
         self.ed_mile = QLineEdit()
-        self.ed_mile.setPlaceholderText("optional")
-        form.addRow("Milepost", self.ed_mile)
+        self.ed_mile.setPlaceholderText(tr("optional"))
+        form.addRow(tr("Milepost"), self.ed_mile)
         defaults = defaults or {}
         # Status and type start on the value ticked as Default in Lookup tables.
         self.cb_status = self._pick_list(statuses, defaults.get("AddressStatus", ""))
-        form.addRow("Status", self.cb_status)
+        form.addRow(tr("Status"), self.cb_status)
         self.cb_type = self._pick_list(types, defaults.get("AddressType", ""))
-        form.addRow("Type", self.cb_type)
+        form.addRow(tr("Type"), self.cb_type)
         self.cb_place = QComboBox()
         for code, label in (placements or [(p, p) for p in PLACEMENT_VALUES]):
             self.cb_place.addItem(label, code)
@@ -75,7 +76,7 @@ class AddressDialog(NormalDialog):
             self.cb_place.addItem(placement, placement)
             index = self.cb_place.count() - 1
         self.cb_place.setCurrentIndex(index)
-        form.addRow("Placement", self.cb_place)
+        form.addRow(tr("Placement"), self.cb_place)
         lay.addLayout(form)
         if plan.community:
             lay.addWidget(hint("Community fields: " + ", ".join(f"<b>{k}</b> {v}" for k, v in plan.community.items())))
@@ -123,7 +124,7 @@ class LandmarkDialog(NormalDialog):
 
     def __init__(self, parent, plan, nearby=(), link_index=0):
         super().__init__(parent)
-        self.setWindowTitle("Place landmark")
+        self.setWindowTitle(tr("Place landmark"))
         self.plan = plan
         lay = QVBoxLayout(self)
         side = "left" if plan.side == "L" else "right"
@@ -131,21 +132,21 @@ class LandmarkDialog(NormalDialog):
                            "not as an address point."))
         form = QFormLayout()
         self.ed_name = QLineEdit()
-        self.ed_name.setPlaceholderText("City Hall")
-        form.addRow("Name", self.ed_name)
+        self.ed_name.setPlaceholderText(tr("City Hall"))
+        form.addRow(tr("Name"), self.ed_name)
         self.cb_type = QComboBox()
         self.cb_type.setEditable(True)
         for name in LANDMARK_TYPES:
             self.cb_type.addItem(name)
-        form.addRow("Type", self.cb_type)
+        form.addRow(tr("Type"), self.cb_type)
         self.cb_link = None
         if nearby:
             self.cb_link = QComboBox()
-            self.cb_link.addItem("Don't link", "")
+            self.cb_link.addItem(tr("Don't link"), "")
             for nguid, label, distance in nearby:
                 self.cb_link.addItem(f"{label} ({distance})", nguid)
             self.cb_link.setCurrentIndex(link_index)
-            form.addRow("Link to address", self.cb_link)
+            form.addRow(tr("Link to address"), self.cb_link)
         lay.addLayout(form)
         if nearby:
             lay.addWidget(hint("Linking stores that address's Site_NGUID on the landmark. "
@@ -182,7 +183,7 @@ class ReaddressDialog(NormalDialog):
 
     def __init__(self, parent, rows, new_name):
         super().__init__(parent)
-        self.setWindowTitle("Renaming part of a road")
+        self.setWindowTitle(tr("Renaming part of a road"))
         self.resize(560, 420)
         self.rows = rows
         self.choice = self.KEEP
@@ -191,7 +192,7 @@ class ReaddressDialog(NormalDialog):
                            f"<b>{new_name}</b>. Their names were updated. Should their numbers be recalculated "
                            "for the new street?"))
         self.table = QTableWidget(len(rows), 3)
-        self.table.setHorizontalHeaderLabels(["Re-address", "Current", "New"])
+        self.table.setHorizontalHeaderLabels([tr("Re-address"), tr("Current"), tr("New")])
         self.table.verticalHeader().setVisible(False)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
@@ -235,7 +236,7 @@ class SqlDialog(NormalDialog):
 
     def __init__(self, parent, sql, can_run):
         super().__init__(parent)
-        self.setWindowTitle("Database integrity (PostgreSQL)")
+        self.setWindowTitle(tr("Database integrity (PostgreSQL)"))
         self.resize(720, 520)
         self.run = False
         lay = QVBoxLayout(self)
@@ -247,15 +248,15 @@ class SqlDialog(NormalDialog):
         self.text.setReadOnly(True)
         lay.addWidget(self.text, 1)
         row = QHBoxLayout()
-        b = QPushButton("Copy")
+        b = QPushButton(tr("Copy"))
         b.clicked.connect(lambda *_: QGuiApplication.clipboard().setText(sql))
         row.addWidget(b)
-        b = QPushButton("Run on the database")
+        b = QPushButton(tr("Run on the database"))
         b.setEnabled(can_run)
         b.clicked.connect(lambda *_: self._run())
         row.addWidget(b)
         row.addStretch(1)
-        c = QPushButton("Close")
+        c = QPushButton(tr("Close"))
         c.clicked.connect(self.reject)
         row.addWidget(c)
         lay.addLayout(row)

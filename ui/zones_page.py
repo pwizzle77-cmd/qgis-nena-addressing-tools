@@ -27,6 +27,7 @@ from ..core.layer_access import ConfigError
 from ..core.project_config import layer_for, load_project_config, remember, resolve_layer, save_project_config
 from ..core.rules import ERROR, INFO, WARNING
 from .widgets import NormalDialog, combo, hint, page_into, set_combo_data
+from ..i18n import tr
 
 try:
     from qgis.core import Qgis
@@ -81,7 +82,7 @@ class ZonesSettingsPage(QWidget):
                            "project and list them here. Nothing is copied onto roads or addresses. Check uses "
                            "them, and roads are split at the boundaries ticked <b>Split roads</b>."))
 
-        g = QGroupBox("Zone layers")
+        g = QGroupBox(tr("Zone layers"))
         v = QVBoxLayout(g)
         self.tbl = _table(["Layer", "Kind", "Name field", "Split roads"])
         self.tbl.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
@@ -103,26 +104,26 @@ class ZonesSettingsPage(QWidget):
         v.addLayout(row)
         lay.addWidget(g)
 
-        self.editor = QGroupBox("Selected zone layer")
+        self.editor = QGroupBox(tr("Selected zone layer"))
         f = QFormLayout(self.editor)
         self.cb_layer = QgsMapLayerComboBox()
         self.cb_layer.setFilters(_POLYGONS)
         self.cb_layer.layerChanged.connect(self._layer_changed)
-        f.addRow("Layer", self.cb_layer)
+        f.addRow(tr("Layer"), self.cb_layer)
         self.cb_kind = combo([(k.title, k.key) for k in Z.ZONE_KINDS])
         self.cb_kind.currentIndexChanged.connect(lambda *_: self._edited(kind_changed=True))
-        f.addRow("Kind", self.cb_kind)
+        f.addRow(tr("Kind"), self.cb_kind)
         self.fc_value = QgsFieldComboBox()
-        self.fc_value.setToolTip("The field that names each zone in messages, e.g. DsplayName or ESN")
+        self.fc_value.setToolTip(tr("The field that names each zone in messages, e.g. DsplayName or ESN"))
         self.fc_value.fieldChanged.connect(lambda *_: self._edited())
-        f.addRow("Name field", self.fc_value)
-        self.chk_split = QCheckBox("Split roads at this boundary")
-        self.chk_split.setToolTip("Roads that cross this boundary are split there (Split where the side "
+        f.addRow(tr("Name field"), self.fc_value)
+        self.chk_split = QCheckBox(tr("Split roads at this boundary"))
+        self.chk_split.setToolTip(tr("Roads that cross this boundary are split there (Split where the side "
                                   "changes) and Check reports roads that are not. Untick it for a layer whose "
-                                  "lines may run through the middle of roads.")
+                                  "lines may run through the middle of roads."))
         self.chk_split.toggled.connect(lambda *_: self._edited())
         f.addRow(self.chk_split)
-        box = QGroupBox("Checks for this layer")
+        box = QGroupBox(tr("Checks for this layer"))
         grid = QGridLayout(box)
         self.chk = {}
         for i, (key, title) in enumerate(Z.CHECKS):
@@ -135,12 +136,12 @@ class ZonesSettingsPage(QWidget):
         self.sp_tol.setRange(0, 1e7)
         self.sp_tol.setDecimals(1)
         self.sp_tol.setSuffix(" m²")
-        self.sp_tol.setToolTip("Gaps, overlaps, and slivers smaller than this are not reported")
+        self.sp_tol.setToolTip(tr("Gaps, overlaps, and slivers smaller than this are not reported"))
         self.sp_tol.valueChanged.connect(lambda *_: self._edited())
-        f.addRow("Ignore gaps / overlaps under", self.sp_tol)
+        f.addRow(tr("Ignore gaps / overlaps under"), self.sp_tol)
         lay.addWidget(self.editor)
 
-        g = QGroupBox("Check exceptions table")
+        g = QGroupBox(tr("Check exceptions table"))
         f = QFormLayout(g)
         f.addRow(hint("Results you accept in the Check window are stored here, with who, when, and why. "
                       "Keep it with your NENA tables or in its own file."))
@@ -148,9 +149,9 @@ class ZonesSettingsPage(QWidget):
         self.cb_exc.setFilters(table_layer_filter())
         self.cb_exc.setAllowEmptyLayer(True)
         self.cb_exc.layerChanged.connect(lambda *_: self._store_exceptions())
-        f.addRow("Table", self.cb_exc)
-        b = QPushButton("Create in a GeoPackage…")
-        b.setToolTip("Make an empty CheckExceptions table in a new or existing GeoPackage and use it")
+        f.addRow(tr("Table"), self.cb_exc)
+        b = QPushButton(tr("Create in a GeoPackage…"))
+        b.setToolTip(tr("Make an empty CheckExceptions table in a new or existing GeoPackage and use it"))
         b.clicked.connect(self._create_exceptions)
         f.addRow(b)
         lay.addWidget(g)
@@ -276,7 +277,7 @@ class ZonesSettingsPage(QWidget):
         if not (isinstance(layer, QgsVectorLayer) and _is_polygon(layer) and layer.id() not in used):
             layer = next((lyr for lyr in _polygon_layers() if lyr.id() not in used), None)
         if layer is None:
-            self.dock._msg("Add the zone polygon layers to the project first (any database or file).", "Info")
+            self.dock._msg(tr("Add the zone polygon layers to the project first (any database or file)."), "Info")
             return
         kind = Z.guess_kind(layer.name()) or "fire"
         self.zones.append(Z.new_zone(layer.id(), layer.source(), kind, _value_field(layer, kind)))
@@ -296,8 +297,8 @@ class ZonesSettingsPage(QWidget):
             added += 1
         self._save()
         self._fill(len(self.zones) - 1 if added else self._row())
-        self.dock._msg(f"Added {added} zone layer(s). Check each one's kind and name field." if added else
-                       "No polygon layer in the project looks like a zone layer. Use Add to pick one.", "Info")
+        self.dock._msg(tr("Added {0} zone layer(s). Check each one's kind and name field.").format(added) if added else
+                       tr("No polygon layer in the project looks like a zone layer. Use Add to pick one."), "Info")
 
     def _remove(self):
         row = self._row()
@@ -307,7 +308,7 @@ class ZonesSettingsPage(QWidget):
             self._fill(min(row, len(self.zones) - 1))
 
     def _create_exceptions(self):
-        path, _ = QFileDialog.getSaveFileName(self, "GeoPackage for the CheckExceptions table", "",
+        path, _ = QFileDialog.getSaveFileName(self, tr("GeoPackage for the CheckExceptions table"), "",
                                               "GeoPackage (*.gpkg)",
                                               options=QFileDialog.Option.DontConfirmOverwrite)
         if not path:
@@ -323,7 +324,7 @@ class ZonesSettingsPage(QWidget):
             QgsProject.instance().addMapLayer(layer)
             self.cb_exc.setLayer(layer)
             self._store_exceptions()
-            self.dock._msg(f"Created {X.TABLE} in {path}.", "Success")
+            self.dock._msg(tr('Created {0} in {1}.').format(X.TABLE, path), "Success")
         self.dock._guard(do)
 
 
@@ -370,24 +371,24 @@ class ZoneResultsPage(QWidget):
         self.issues = []
         lay = page_into(self)
         row = QHBoxLayout()
-        b = QPushButton("Check zones")
-        b.setToolTip("Check the zone layers, and the roads and addresses against them (Settings, Zones)")
+        b = QPushButton(tr("Check zones"))
+        b.setToolTip(tr("Check the zone layers, and the roads and addresses against them (Settings, Zones)"))
         b.clicked.connect(lambda *_: self.run())
         row.addWidget(b)
-        b = QPushButton("Settings…")
+        b = QPushButton(tr("Settings…"))
         b.clicked.connect(lambda *_: self.dock.open_settings("Zones"))
         row.addWidget(b)
         row.addStretch(1)
         lay.addLayout(row)
         top = QHBoxLayout()
-        self.lbl = QLabel("Not run yet.")
+        self.lbl = QLabel(tr("Not run yet."))
         self.lbl.setWordWrap(True)
         top.addWidget(self.lbl, 1)
         self.cb_filter = combo([("All", ""), ("Errors", ERROR), ("Warnings", WARNING), ("Info", INFO)])
         self.cb_filter.currentIndexChanged.connect(self._fill)
         top.addWidget(self.cb_filter)
-        self.chk_excused = QCheckBox("Show exceptions")
-        self.chk_excused.setToolTip("Also list the results accepted as exceptions (greyed out)")
+        self.chk_excused = QCheckBox(tr("Show exceptions"))
+        self.chk_excused.setToolTip(tr("Also list the results accepted as exceptions (greyed out)"))
         self.chk_excused.toggled.connect(self._fill)
         top.addWidget(self.chk_excused)
         lay.addLayout(top)
@@ -422,7 +423,7 @@ class ZoneResultsPage(QWidget):
         def do():
             self.dock.open_page(self.dock.validation)
             self.dock.validation.pages.setCurrentWidget(self)
-            self.lbl.setText("Checking zones…")
+            self.lbl.setText(tr("Checking zones…"))
             pcfg = load_project_config()
             if not Z.load_zones(pcfg.zones.layers):
                 raise ConfigError("No zone layers yet. Add them under Settings, Zones.")
@@ -447,7 +448,7 @@ class ZoneResultsPage(QWidget):
             self.issues = list(issues)
             self._fill()
             if ctx is None:
-                self.dock._msg("Address checks were skipped: choose the address layer in the Addresses window.",
+                self.dock._msg(tr("Address checks were skipped: choose the address layer in the Addresses window."),
                                "Info")
         self.dock._guard(do)
 
@@ -461,8 +462,8 @@ class ZoneResultsPage(QWidget):
         from ..core.zone_checks import counts
         n = counts(self.issues)
         if not self.issues:
-            self.lbl.setText("<b style='color:#27ae60'>No zone issues found.</b>" if hasattr(self, "_ran")
-                             else "Not run yet.")
+            self.lbl.setText(tr("<b style='color:#27ae60'>No zone issues found.</b>") if hasattr(self, "_ran")
+                             else tr("Not run yet."))
         else:
             text = (f"<b>{n[ERROR]}</b> errors, <b>{n[WARNING]}</b> warnings, {n[INFO]} info")
             if n[X.EXCUSED]:
@@ -503,11 +504,11 @@ class ZoneResultsPage(QWidget):
 
     def _menu(self, point):
         menu = QMenu(self.tbl)
-        menu.addAction("Zoom", self.zoom)
-        menu.addAction("Select", self.select)
+        menu.addAction(tr("Zoom"), self.zoom)
+        menu.addAction(tr("Select"), self.select)
         menu.addSeparator()
-        menu.addAction("Accept as exception…", self.accept_selected)
-        menu.addAction("Remove exception", self.remove_selected)
+        menu.addAction(tr("Accept as exception…"), self.accept_selected)
+        menu.addAction(tr("Remove exception"), self.remove_selected)
         menu.exec(self.tbl.viewport().mapToGlobal(point))
 
     # -- map -------------------------------------------------------------------
@@ -562,7 +563,7 @@ class ZoneResultsPage(QWidget):
         def do():
             picked = [i for i in self._selected() if i.status != X.EXCUSED]
             if not picked:
-                self.dock._msg("Select one or more results that are not already excused.", "Info")
+                self.dock._msg(tr("Select one or more results that are not already excused."), "Info")
                 return
             layer = self._exceptions_layer()
             dlg = ExceptionDialog(picked, self)
@@ -581,21 +582,21 @@ class ZoneResultsPage(QWidget):
                 issue.status, issue.exception = X.EXCUSED, item
                 done += 1
             self._fill()
-            self.dock._msg(f"Accepted {done} result(s) as exceptions.", "Success")
+            self.dock._msg(tr('Accepted {0} result(s) as exceptions.').format(done), "Success")
         self.dock._guard(do)
 
     def remove_selected(self):
         def do():
             picked = [i for i in self._selected() if i.exception is not None]
             if not picked:
-                self.dock._msg("Select excused results (tick Show exceptions to see them).", "Info")
+                self.dock._msg(tr("Select excused results (tick Show exceptions to see them)."), "Info")
                 return
             layer = self._exceptions_layer()
             for issue in picked:
                 X.remove_exception(layer, issue.exception)
                 issue.status, issue.exception = "", None
             self._fill()
-            self.dock._msg(f"Removed {len(picked)} exception(s).", "Success")
+            self.dock._msg(tr('Removed {0} exception(s).').format(len(picked)), "Success")
         self.dock._guard(do)
 
 
@@ -605,20 +606,20 @@ class ExceptionDialog(NormalDialog):
     def __init__(self, issues, parent=None):
         super().__init__(parent)
         self.setObjectName("NenaExceptionDialog")
-        self.setWindowTitle("Accept as exception")
+        self.setWindowTitle(tr("Accept as exception"))
         lay = QVBoxLayout(self)
         codes = sorted({i.code for i in issues})
-        lay.addWidget(QLabel(f"Accept {len(issues)} result(s): {', '.join(codes)}."))
+        lay.addWidget(QLabel(tr('Accept {0} result(s): {1}.').format(len(issues), ', '.join(codes))))
         form = QFormLayout()
         self.ed_reason = QLineEdit()
-        self.ed_reason.setPlaceholderText("Why this is correct, e.g. bridge over the district line, agreed with FD")
+        self.ed_reason.setPlaceholderText(tr("Why this is correct, e.g. bridge over the district line, agreed with FD"))
         self.ed_reason.setMaxLength(254)
-        form.addRow("Reason", self.ed_reason)
-        self.chk_zone = QCheckBox("Only for this kind of zone")
+        form.addRow(tr("Reason"), self.ed_reason)
+        self.chk_zone = QCheckBox(tr("Only for this kind of zone"))
         self.chk_zone.setChecked(True)
-        self.chk_zone.setToolTip("Untick to excuse the same check on this feature for every zone layer")
+        self.chk_zone.setToolTip(tr("Untick to excuse the same check on this feature for every zone layer"))
         form.addRow(self.chk_zone)
-        self.chk_expires = QCheckBox("Expires")
+        self.chk_expires = QCheckBox(tr("Expires"))
         self.dt_expires = QDateEdit(QDate.currentDate().addYears(1))
         self.dt_expires.setCalendarPopup(True)
         self.dt_expires.setEnabled(False)
@@ -639,7 +640,7 @@ class ExceptionDialog(NormalDialog):
 
     def accept(self):
         if not self.ed_reason.text().strip():
-            QMessageBox.warning(self, "Accept as exception", "Give a reason.")
+            QMessageBox.warning(self, tr("Accept as exception"), tr("Give a reason."))
             return
         super().accept()
 

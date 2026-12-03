@@ -29,8 +29,7 @@ from .ui.address_overlay import AddressOverlay
 from .core.addressing import engine as AE
 from .core.layer_access import ConfigError
 from .ui.widgets import icon
-
-MENU = "&NENA Addressing and RCL Tools"
+from .i18n import remove_translator, tr
 
 
 class NenaRclPlugin:
@@ -58,7 +57,7 @@ class NenaRclPlugin:
 
     # ------------------------------------------------------------------
     def initGui(self):  # noqa: N802 - QGIS API name
-        self.toolbar = self.iface.addToolBar(TITLE)
+        self.toolbar = self.iface.addToolBar(tr("NENA Addressing and RCL Tools"))
         self.toolbar.setObjectName("NenaRclToolsToolbar")   # kept so QGIS remembers the toolbar position
         self.toolbar.setMovable(True)
         # Short names under the icons, so nothing needs a hover to explain it.
@@ -77,116 +76,116 @@ class NenaRclPlugin:
         self._menu_groups = {"windows": [], "centerline": [], "addressing": [], "history": [], "setup": []}
 
         # Windows: one labelled "NENA" drop-down, so no window button shares a picture with a tool.
-        self.act_streets = self._add_menu_action("streets.svg", "Streets",
+        self.act_streets = self._add_menu_action("streets.svg", tr("Streets"),
                                                  lambda *_: self.show_tab("streets"), "windows")
-        self.act_addresses = self._add_menu_action("", "Addresses",
+        self.act_addresses = self._add_menu_action("", tr("Addresses"),
                                                    lambda *_: self.show_tab("addresses"), "windows")
-        self.act_ranges = self._add_menu_action("", "Ranges",
+        self.act_ranges = self._add_menu_action("", tr("Ranges"),
                                                 lambda *_: self.show_tab("ranges"), "windows")
-        self.act_check = self._add_menu_action("", "Check",
+        self.act_check = self._add_menu_action("", tr("Check"),
                                                lambda *_: self.show_tab("validation"), "windows")
-        self.act_lookups = self._add_menu_action("lookups.svg", "Lookup tables (drop-down lists)",
+        self.act_lookups = self._add_menu_action("lookups.svg", tr("Lookup tables (drop-down lists)"),
                                                  lambda *_: self.show_tab("lookups"), "windows")
-        self.act_schema_window = self._add_menu_action("schema.svg", "Schema and import",
+        self.act_schema_window = self._add_menu_action("schema.svg", tr("Schema and import"),
                                                        lambda *_: self.show_tab("schema"), "windows")
-        self.act_open_database = self._add_menu_action("schema.svg", "Open existing database…",
+        self.act_open_database = self._add_menu_action("schema.svg", tr("Open existing database…"),
                                                        lambda *_: self._dock().open_schema(), "windows")
         self.act_open_database.setObjectName("NenaOpenExistingDatabase")
-        self.act_settings = self._add_menu_action("settings.svg", "Settings",
+        self.act_settings = self._add_menu_action("settings.svg", tr("Settings"),
                                                   lambda *_: self.show_tab("settings"), "windows")
-        self.act_docked = QAction("Dock the NENA windows in the side panel", self.iface.mainWindow())
+        self.act_docked = QAction(tr("Dock the NENA windows in the side panel"), self.iface.mainWindow())
         self.act_docked.setCheckable(True)
-        self.act_docked.setToolTip("Open the NENA windows as tabs beside the catalog instead of as "
-                                   "separate windows")
+        self.act_docked.setToolTip(tr("Open the NENA windows as tabs beside the catalog instead of as "
+                                   "separate windows"))
         from .ui.windows import docked_preference
         self.act_docked.setChecked(docked_preference())
         self.act_docked.toggled.connect(self._set_docked)
         self.actions.append(self.act_docked)
-        self.act_hide_tables = QAction("Hide version and lookup tables", self.iface.mainWindow())
+        self.act_hide_tables = QAction(tr("Hide version and lookup tables"), self.iface.mainWindow())
         self.act_hide_tables.setCheckable(True)
-        self.act_hide_tables.setToolTip("Keep the version (history) tables and the lookup tables out of the "
+        self.act_hide_tables.setToolTip(tr("Keep the version (history) tables and the lookup tables out of the "
                                         "Layers panel completely. Unticked, they sit in the collapsed Versions "
                                         "and Lookup tables groups. Either way they stay loaded, so change "
-                                        "tracking and the drop-down lists keep working.")
+                                        "tracking and the drop-down lists keep working."))
         self.act_hide_tables.toggled.connect(self._set_tables_hidden)
         self.actions.append(self.act_hide_tables)
         self._windows_button_slot = self.toolbar.addSeparator()
 
         # Centerline tools
-        self.act_split_tool = self._add_action("split_tool.svg", "Split && Re-range tool (click a centerline)",
+        self.act_split_tool = self._add_action("split_tool.svg", tr("Split && Re-range tool (click a centerline)"),
                                                self.activate_split_tool, "centerline", checkable=True,
-                                               use_toggled=False, short="Split")
-        self.act_auto = self._add_action("split.svg", "Auto re-range after split/merge (current layer)",
-                                         self.toggle_auto, "centerline", checkable=True, short="Auto re-range")
-        self.act_range = self._add_action("range.svg", "Auto-range selected centerlines",
+                                               use_toggled=False, short=tr("Split"))
+        self.act_auto = self._add_action("split.svg", tr("Auto re-range after split/merge (current layer)"),
+                                         self.toggle_auto, "centerline", checkable=True, short=tr("Auto re-range"))
+        self.act_range = self._add_action("range.svg", tr("Auto-range selected centerlines"),
                                           lambda *_: self._dock().run_ranging(True), "centerline",
-                                          short="Range")
-        self.act_redistribute = self._add_action("redistribute.svg", "Redistribute ranges across selected segments",
+                                          short=tr("Range"))
+        self.act_redistribute = self._add_action("redistribute.svg", tr("Redistribute ranges across selected segments"),
                                                  lambda *_: self._dock().redistribute_selected(), "centerline",
-                                                 short="Redistribute")
-        self.act_validate = self._add_action("validate.svg", "Open Check (validate centerline layer)",
+                                                 short=tr("Redistribute"))
+        self.act_validate = self._add_action("validate.svg", tr("Open Check (validate centerline layer)"),
                                              lambda *_: self._dock().open_page(self._dock().validation),
-                                             "centerline", short="Validate")
+                                             "centerline", short=tr("Validate"))
         self.act_reverse = self._add_action("reverse.svg",
-                                            "Reverse the direction of the selected centerlines (sides and ranges "
-                                            "follow, so every house keeps its number)",
+                                            tr("Reverse the direction of the selected centerlines (sides and ranges "
+                                            "follow, so every house keeps its number)"),
                                             lambda *_: self._dock().reverse_selected(), "centerline",
-                                            short="Reverse")
+                                            short=tr("Reverse"))
         self._add_one_way_button()
-        self.act_overlaps = self._add_action("overlaps.svg", "Find && select overlapping address ranges",
+        self.act_overlaps = self._add_action("overlaps.svg", tr("Find && select overlapping address ranges"),
                                              lambda *_: self._dock().find_overlaps(False), "centerline",
-                                             short="Overlaps")
-        self.act_miles = self._add_action("mile.svg", "Mile markers (click a road, type the mile there)",
+                                             short=tr("Overlaps"))
+        self.act_miles = self._add_action("mile.svg", tr("Mile markers (click a road, type the mile there)"),
                                           self.activate_mile_tool, "centerline", checkable=True,
-                                          use_toggled=False, short="Miles")
+                                          use_toggled=False, short=tr("Miles"))
         self._toolbar_separator()
         # Addressing tools
-        self.act_address = self._add_action("address.svg", "Place address (click road, then rooftop)",
+        self.act_address = self._add_action("address.svg", tr("Place address (click road, then rooftop)"),
                                             self.activate_address_tool, "addressing", checkable=True,
-                                            use_toggled=False, short="Address")
-        self.act_driveway = self._add_action("driveway.svg", "Draw driveway (click road, then the path)",
+                                            use_toggled=False, short=tr("Address"))
+        self.act_driveway = self._add_action("driveway.svg", tr("Draw driveway (click road, then the path)"),
                                              self.activate_driveway_tool, "addressing", checkable=True,
-                                             use_toggled=False, short="Driveway")
-        self.act_units = self._add_action("units.svg", "Place units (one house number, many units)",
+                                             use_toggled=False, short=tr("Driveway"))
+        self.act_units = self._add_action("units.svg", tr("Place units (one house number, many units)"),
                                           self.activate_units_tool, "addressing", checkable=True,
-                                          use_toggled=False, short="Units")
-        self.act_landmark = self._add_action("landmark.svg", "Place a landmark (its own layer, with a type)",
+                                          use_toggled=False, short=tr("Units"))
+        self.act_landmark = self._add_action("landmark.svg", tr("Place a landmark (its own layer, with a type)"),
                                              self.activate_landmark_tool, "addressing", checkable=True,
-                                             use_toggled=False, short="Landmark")
+                                             use_toggled=False, short=tr("Landmark"))
         self.act_preview = self._add_action("preview.svg",
-                                            "Show the number a click would get (writes nothing)",
+                                            tr("Show the number a click would get (writes nothing)"),
                                             self.activate_preview_tool, "addressing", checkable=True,
-                                            use_toggled=False, short="Preview")
-        self.act_find = self._add_action("find.svg", "Find an address, intersection, or milepost",
-                                         self.activate_find, "addressing", short="Find")
-        self.act_undo_addr = self._add_action("undo_address.svg", "Undo last address",
-                                              lambda *_: self._undo_address(), "addressing", short="Undo")
+                                            use_toggled=False, short=tr("Preview"))
+        self.act_find = self._add_action("find.svg", tr("Find an address, intersection, or milepost"),
+                                         self.activate_find, "addressing", short=tr("Find"))
+        self.act_undo_addr = self._add_action("undo_address.svg", tr("Undo last address"),
+                                              lambda *_: self._undo_address(), "addressing", short=tr("Undo"))
         self._toolbar_separator()
         # History of the selected road or address, with roll back
         self.act_history = self._add_action("history.svg",
-                                            "History of the selected road or address: every saved version, "
-                                            "what changed, and roll back",
-                                            lambda *_: self.show_history(), "history", short="History")
+                                            tr("History of the selected road or address: every saved version, "
+                                            "what changed, and roll back"),
+                                            lambda *_: self.show_history(), "history", short=tr("History"))
         # Setup (menus only)
         self.act_style = self._add_menu_action("style.svg",
-                                               "Style NENA layers (roads, addresses, driveways, mile markers, landmarks)",
+                                               tr("Style NENA layers (roads, addresses, driveways, mile markers, landmarks)"),
                                                lambda *_: self._dock().style_layers(), "setup")
-        self.act_schema = self._add_menu_action("schema.svg", "Create NENA schema…",
+        self.act_schema = self._add_menu_action("schema.svg", tr("Create NENA schema…"),
                                                 lambda *_: self._dock().create_schema(), "setup")
-        self.act_import = self._add_menu_action("", "Import into NENA schema…",
+        self.act_import = self._add_menu_action("", tr("Import into NENA schema…"),
                                                 lambda *_: self._dock().import_schema(), "setup")
-        self.act_archive = self._add_menu_action("", "Create version tables…",
+        self.act_archive = self._add_menu_action("", tr("Create version tables…"),
                                                  lambda *_: self._dock().create_archive_schema(), "setup")
-        self.act_submit = self._add_menu_action("", "Export NG9-1-1 submission…",
+        self.act_submit = self._add_menu_action("", tr("Export NG9-1-1 submission…"),
                                                 self._export_submission, "setup")
         self.act_retire = self._add_menu_action(
-            "", "Retire selected roads and addresses", self._retire_selected, "centerline")
+            "", tr("Retire selected roads and addresses"), self._retire_selected, "centerline")
         self._menu_groups["addressing"].append(self.act_retire)
         self.act_current = self._add_action(
-            "", "Show only current features", self._toggle_current, "centerline",
+            "", tr("Show only current features"), self._toggle_current, "centerline",
             checkable=True, toolbar=False)
-        self.act_current.setToolTip("Hide roads, addresses, and zones whose Expire date has passed "
-                                    "or whose status is RET. Click again to show them.")
+        self.act_current.setToolTip(tr("Hide roads, addresses, and zones whose Expire date has passed "
+                                    "or whose status is RET. Click again to show them."))
         self._menu_groups["addressing"].append(self.act_current)
         self._add_windows_button(before=self._windows_button_slot)
         self._add_master_streets_button(before=self._windows_button_slot)
@@ -218,6 +217,13 @@ class NenaRclPlugin:
         QTimer.singleShot(0, self._ensure_extra_tables)
 
     def unload(self):
+        try:
+            self._unload_gui()
+        finally:
+            remove_translator(getattr(self, "_translator", None))
+            self._translator = None
+
+    def _unload_gui(self):
         try:
             self.iface.currentLayerChanged.disconnect(self._sync_auto_action)
         except (TypeError, RuntimeError) as err:
@@ -334,8 +340,8 @@ class NenaRclPlugin:
         button = QToolButton(self.toolbar)
         button.setText("NENA")
         button.setIcon(icon("windows.svg"))
-        button.setToolTip("Open a NENA window: Streets, Addresses, Ranges, Check, Lookup tables, "
-                          "Schema and import, Settings")
+        button.setToolTip(tr("Open a NENA window: Streets, Addresses, Ranges, Check, Lookup tables, "
+                          "Schema and import, Settings"))
         button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
         self._windows_popup = self._windows_menu(button)
@@ -348,11 +354,11 @@ class NenaRclPlugin:
 
     def _add_master_streets_button(self, before=None):
         """Master street names, one click away next to the NENA drop-down (also in that drop-down)."""
-        act = QAction(icon("streets.svg"), "Master Streets", self.iface.mainWindow())
+        act = QAction(icon("streets.svg"), tr("Master Streets"), self.iface.mainWindow())
         act.setObjectName("mActionNenaMasterStreets")
-        act.setIconText("Master Streets")
-        act.setToolTip("Open the master street names: add, rename, and assign streets, and draw a road "
-                       "for a street")
+        act.setIconText(tr("Master Streets"))
+        act.setToolTip(tr("Open the master street names: add, rename, and assign streets, and draw a road "
+                       "for a street"))
         act.triggered.connect(lambda *_: self.show_tab("streets"))
         if before is not None:
             self.toolbar.insertAction(before, act)
@@ -365,10 +371,10 @@ class NenaRclPlugin:
         """A labelled drop-down: mark selected centerlines two-way, FT, or TF (for routing)."""
         from .core.direction import ONE_WAY_CHOICES
         button = QToolButton(self.toolbar)
-        button.setText("One-way")
+        button.setText(tr("One-way"))
         button.setIcon(icon("oneway.svg"))
-        button.setToolTip("Mark the selected centerlines two-way (B), one-way From → To (FT), or one-way "
-                          "To → From (TF). FT and TF follow the direction the line was drawn")
+        button.setToolTip(tr("Mark the selected centerlines two-way (B), one-way From → To (FT), or one-way "
+                          "To → From (TF). FT and TF follow the direction the line was drawn"))
         button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
         menu = QMenu(button)
@@ -386,7 +392,7 @@ class NenaRclPlugin:
         self._one_way_button = button
         self.toolbar.addWidget(button)
         group = self._menu_groups.setdefault("centerline", [])
-        sub = QMenu("One-way (routing)", self.iface.mainWindow())
+        sub = QMenu(tr("One-way (routing)"), self.iface.mainWindow())
         for act in self._one_way_actions:
             sub.addAction(act)
         self._one_way_submenu = sub
@@ -402,7 +408,7 @@ class NenaRclPlugin:
             self.overlay.refresh()
 
     def _build_menu(self):
-        menu = QMenu(MENU, self.iface.mainWindow())
+        menu = QMenu(tr("&NENA Addressing and RCL Tools"), self.iface.mainWindow())
         titles = (("windows", "Windows"), ("centerline", "Centerlines"), ("addressing", "Addressing"),
                   ("history", "History"), ("setup", "Setup"))
         started = False
@@ -505,16 +511,16 @@ class NenaRclPlugin:
     def activate_split_tool(self, *args):
         d = self._dock()
         if d.layer is None:
-            self._notify("Warning", "Choose a centerline layer in a NENA window first.")
+            self._notify("Warning", tr("Choose a centerline layer in a NENA window first."))
             self.act_split_tool.setChecked(False)
             return
         d._persist()  # noqa: SLF001 - make sure the stored config matches the panel
         self.iface.mapCanvas().setMapTool(self.split_tool)
         if not d.layer.isEditable():
-            self._notify("Info", f"Split & Re-range: toggle editing on '{d.layer.name()}', then click a centerline.")
+            self._notify("Info", tr("Split & Re-range: toggle editing on '{0}', then click a centerline.").format(d.layer.name()))
         else:
-            self._notify("Info", "Split & Re-range: click a centerline where it should be split "
-                                 "(right-click or Esc to stop).")
+            self._notify("Info", tr("Split & Re-range: click a centerline where it should be split "
+                                 "(right-click or Esc to stop)."))
 
     # -- addressing ----------------------------------------------------------
     def _address_context(self):
@@ -532,8 +538,8 @@ class NenaRclPlugin:
             self.show_tab("addresses")
             return
         self.iface.mapCanvas().setMapTool(self.address_tool)
-        self._notify("Info", "Place address: click the road (or a driveway), then click the building. "
-                             "An access point is saved 10 feet off the road. Esc cancels.")
+        self._notify("Info", tr("Place address: click the road (or a driveway), then click the building. "
+                             "An access point is saved 10 feet off the road. Esc cancels."))
 
     def activate_driveway_tool(self, *args):
         try:
@@ -544,13 +550,13 @@ class NenaRclPlugin:
             self.show_tab("addresses")
             return
         if ctx.dw is None:
-            self._notify("Warning", "Choose a driveway layer in the Addresses window first.")
+            self._notify("Warning", tr("Choose a driveway layer in the Addresses window first."))
             self.act_driveway.setChecked(False)
             self.show_tab("addresses")
             return
         self.iface.mapCanvas().setMapTool(self.driveway_tool)
-        self._notify("Info", "Draw driveway: click the road where the driveway meets it, click each bend, "
-                             "then right-click or double-click to finish. Esc cancels.")
+        self._notify("Info", tr("Draw driveway: click the road where the driveway meets it, click each bend, "
+                             "then right-click or double-click to finish. Esc cancels."))
 
     def activate_units_tool(self, *args):
         try:
@@ -561,9 +567,9 @@ class NenaRclPlugin:
             self.show_tab("addresses")
             return
         self.iface.mapCanvas().setMapTool(self.units_tool)
-        self._notify("Info", "Place units: click the road to take the house number, then click each unit "
+        self._notify("Info", tr("Place units: click the road to take the house number, then click each unit "
                              "under that roof. The house number stays and the unit number changes. "
-                             "Right-click or Esc ends this roof. Esc again leaves the tool.")
+                             "Right-click or Esc ends this roof. Esc again leaves the tool."))
 
     def activate_landmark_tool(self, *args):
         try:
@@ -574,8 +580,8 @@ class NenaRclPlugin:
             self.show_tab("addresses")
             return
         self.iface.mapCanvas().setMapTool(self.landmark_tool)
-        self._notify("Info", "Landmark: click the road, then the place. It is saved in the landmark table "
-                             "with a name and a type. Esc cancels.")
+        self._notify("Info", tr("Landmark: click the road, then the place. It is saved in the landmark table "
+                             "with a name and a type. Esc cancels."))
 
     def activate_preview_tool(self, *args):
         try:
@@ -586,8 +592,8 @@ class NenaRclPlugin:
             self.show_tab("addresses")
             return
         self.iface.mapCanvas().setMapTool(self.preview_tool)
-        self._notify("Info", "Preview: click a road to see the number, side, and community. Nothing is written. "
-                             "Esc leaves the tool.")
+        self._notify("Info", tr("Preview: click a road to see the number, side, and community. Nothing is written. "
+                             "Esc leaves the tool."))
 
     def activate_mile_tool(self, *args):
         try:
@@ -598,9 +604,9 @@ class NenaRclPlugin:
             self.show_tab("addresses")
             return
         self.iface.mapCanvas().setMapTool(self.mile_tool)
-        self._notify("Info", "Miles: click the road where you know the mile, then type that mile. "
+        self._notify("Info", tr("Miles: click the road where you know the mile, then type that mile. "
                              "The other whole miles are added from the length of the road. "
-                             "The points are stored in the same database as the centerline. Esc leaves the tool.")
+                             "The points are stored in the same database as the centerline. Esc leaves the tool."))
 
     def activate_find(self, *args):
         from .core.project_config import layer_for
@@ -617,7 +623,7 @@ class NenaRclPlugin:
         except ConfigError as exc:
             self._notify("Info", str(exc))
             return
-        self._notify("Success", f"Last address removed ({n} feature(s)).")
+        self._notify("Success", tr('Last address removed ({0} feature(s)).').format(n))
         if self.overlay:
             self.overlay.refresh()
 
@@ -728,8 +734,8 @@ class NenaRclPlugin:
         if "Landmarks" in created and layers.get("landmark") is not None:
             style_landmark(layers["landmark"])
         if created:
-            self._notify("Info", "Created " + " and ".join(created)
-                         + " in the same database as the centerline.")
+            self._notify("Info", tr("Created ") + " and ".join(created)
+                         + tr(" in the same database as the centerline."))
 
     def _apply_dropdowns(self):
         with contextlib.suppress(Exception):  # a drop-down is a convenience, not a reason to fail loading
@@ -742,13 +748,12 @@ class NenaRclPlugin:
     def toggle_auto(self, checked):
         d = self._dock()
         if d.layer is None:
-            self._notify("Warning", "Choose a centerline layer in a NENA window first.")
+            self._notify("Warning", tr("Choose a centerline layer in a NENA window first."))
             self._sync_auto_action()
             return
         d.edit.chk_merge.setChecked(checked)
         d.set_auto_split(checked)
-        self._notify("Info", f"Automatic re-ranging {'enabled' if checked else 'disabled'} for "
-                             f"'{d.layer.name()}'.")
+        self._notify("Info", tr("Automatic re-ranging {0} for '{1}'.").format('enabled' if checked else 'disabled', d.layer.name()))
 
     def _sync_auto_action(self, *args):
         if self.dock is None:
@@ -782,15 +787,15 @@ class NenaRclPlugin:
             self.act_current.blockSignals(False)
             self._notify("Warning", str(exc))
             return
-        self._notify("Info", "Showing current features." if checked else
-                     "Showing every feature, including retired ones.")
+        self._notify("Info", tr("Showing current features.") if checked else
+                     tr("Showing every feature, including retired ones."))
 
     def _export_submission(self, *_args):
         from qgis.PyQt.QtWidgets import QFileDialog
         from .core.project_config import load_project_config
         from .core.submit import export_submission, submission_sources
         path, _chosen = QFileDialog.getSaveFileName(
-            self.iface.mainWindow(), "NG9-1-1 submission", "",
+            self.iface.mainWindow(), tr("NG9-1-1 submission"), "",
             "File Geodatabase (*.gdb);;GeoPackage (*.gpkg)")
         if not path:
             return
@@ -802,7 +807,7 @@ class NenaRclPlugin:
             self._notify("Warning", str(exc))
             return
         note = f" {result['note']}" if result.get("note") else ""
-        self._notify("Success", f"Wrote {result['features']} current feature(s) to {result['path']}.{note}")
+        self._notify("Success", tr('Wrote {0} current feature(s) to {1}.{2}').format(result['features'], result['path'], note))
 
     def _notify(self, level, text):
         self.iface.messageBar().pushMessage(TITLE, text, level=msg_level(level), duration=5)

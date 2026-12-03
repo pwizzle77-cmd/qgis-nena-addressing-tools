@@ -19,6 +19,7 @@ from ..core.project_tables import ensure_extra_layers
 from ..core.streets import names as N
 from ..core.styles import style_mile
 from .widgets import NormalDialog, hint
+from ..i18n import tr
 
 
 class MileDialog(NormalDialog):
@@ -26,7 +27,7 @@ class MileDialog(NormalDialog):
 
     def __init__(self, parent, road: str, length_miles: float):
         super().__init__(parent)
-        self.setWindowTitle("Mile markers")
+        self.setWindowTitle(tr("Mile markers"))
         lay = QVBoxLayout(self)
         lay.addWidget(hint(f"<b>{road}</b> is {length_miles:.2f} miles on this connected stretch. "
                            "Whole miles that fall on it are added. Markers already on this stretch are replaced."))
@@ -35,12 +36,12 @@ class MileDialog(NormalDialog):
         self.sp.setRange(-1000, 100000)
         self.sp.setDecimals(2)
         self.sp.setValue(0)
-        self.sp.setToolTip("The mile at the point you clicked. 12.4 places mile 12 and mile 13 around it.")
-        form.addRow("Mile at this click", self.sp)
+        self.sp.setToolTip(tr("The mile at the point you clicked. 12.4 places mile 12 and mile 13 around it."))
+        form.addRow(tr("Mile at this click"), self.sp)
         self.cb = QComboBox()
-        self.cb.addItem("Miles increase toward the end of the road (From → To)", True)
-        self.cb.addItem("Miles increase toward the start of the road (To → From)", False)
-        form.addRow("Direction", self.cb)
+        self.cb.addItem(tr("Miles increase toward the end of the road (From → To)"), True)
+        self.cb.addItem(tr("Miles increase toward the start of the road (To → From)"), False)
+        form.addRow(tr("Direction"), self.cb)
         lay.addLayout(form)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         buttons.button(QDialogButtonBox.StandardButton.Ok).setText("Add mile markers")
@@ -96,12 +97,12 @@ class MileTool(QgsMapTool):
         pt = self.toLayerCoordinates(ctx.rcl, event.mapPoint())
         snapped = E.snap_access(ctx, pt)
         if snapped is None:
-            self.notify("Info", "Click a road.")
+            self.notify("Info", tr("Click a road."))
             return
         segment_fid, access = snapped
         gap = QgsGeometry.fromPointXY(pt).distance(QgsGeometry.fromPointXY(access))
         if gap > self._radius(ctx) * 3:
-            self.notify("Info", "Click a road.")
+            self.notify("Info", tr("Click a road."))
             return
         self._place(ctx, segment_fid, access)
 
@@ -121,12 +122,12 @@ class MileTool(QgsMapTool):
     def _place(self, ctx, segment_fid, access):
         feat = next(ctx.rcl.getFeatures(QgsFeatureRequest().setFilterFid(segment_fid)), None)
         if feat is None:
-            self.notify("Warning", "Centerline not found.")
+            self.notify("Warning", tr("Centerline not found."))
             return
         measure = ctx.measure_for(feat)
         loc = measure.locate(access, only_fid=segment_fid)
         if loc is None:
-            self.notify("Warning", "Could not measure along this road.")
+            self.notify("Warning", tr("Could not measure along this road."))
             return
         known_m = loc[0]
         _sid, parts = ctx.street_of(feat)
@@ -139,7 +140,7 @@ class MileTool(QgsMapTool):
         known_mile, forward = dlg.values()
         placed, _total = posts_on_run(measure, segment_fid, known_m, known_mile, forward)
         if not placed:
-            self.notify("Info", f"No whole mile falls on this {total / METRES_PER_MILE:.2f} mile stretch.")
+            self.notify("Info", tr('No whole mile falls on this {0:.2f} mile stretch.').format(total / METRES_PER_MILE))
             return
         try:
             layers, _created = ensure_extra_layers(ctx.pcfg, ctx.rcl)
@@ -157,8 +158,7 @@ class MileTool(QgsMapTool):
         layer.triggerRepaint()
         miles = [mile for mile, _fid, _point in placed]
         way = "toward the end of the road" if forward else "toward the start of the road"
-        self.notify("Success", f"Added {n} mile marker(s) on {road}, miles {min(miles):g}–{max(miles):g}. "
-                               f"Miles increase {way}.")
+        self.notify("Success", tr('Added {0} mile marker(s) on {1}, miles {2:g}–{3:g}. Miles increase {4}.').format(n, road, min(miles), max(miles), way))
 
     def deactivate(self):
         self.marker.hide()

@@ -24,6 +24,7 @@ from .address_dialogs import ReaddressDialog, SqlDialog
 from .street_dialogs import BuildDialog, IssuesDialog, NameDialog, StreetTypesDialog
 from .street_table import StreetTableView
 from .widgets import FittingScroll, combo, hint, set_combo_data
+from ..i18n import tr
 
 SCOPE_FIELDS = [("MSAG community (MSAGComm_L)", "MSAGComm_L"), ("Incorporated municipality (IncMuni_L)", "IncMuni_L"),
                 ("Postal community (PostComm_L)", "PostComm_L"), ("ESN (ESN_L)", "ESN_L"),
@@ -46,53 +47,53 @@ class StreetsTab(QWidget):
         top = QHBoxLayout()
         top.addWidget(hint("One list of road names. Roads and addresses link to it by <b>StreetID</b>. "
                            "Renaming a name here updates every linked feature."), 1)
-        b = QPushButton("Settings…")
-        b.setToolTip("The master table, the link field, and the street-name rules")
+        b = QPushButton(tr("Settings…"))
+        b.setToolTip(tr("The master table, the link field, and the street-name rules"))
         b.clicked.connect(lambda *_: self.dock.open_settings("Street rules"))
         top.addWidget(b, 0, Qt.AlignmentFlag.AlignTop)
         lay.addLayout(top)
 
         # -- layers --------------------------------------------------------
-        g = QGroupBox("Layers")
+        g = QGroupBox(tr("Layers"))
         f = QFormLayout(g)
         row = QHBoxLayout()
         self.cb_master = QgsMapLayerComboBox()
         self.cb_master.setFilters(table_layer_filter())
         self.cb_master.setAllowEmptyLayer(True)
         row.addWidget(self.cb_master, 1)
-        b = QPushButton("Create ▾")
+        b = QPushButton(tr("Create ▾"))
         m = QMenu(b)
-        a = m.addAction("Create full NENA schema…")
+        a = m.addAction(tr("Create full NENA schema…"))
         a.triggered.connect(lambda *_: self.dock.create_schema())
-        a = m.addAction("Import into schema…")
+        a = m.addAction(tr("Import into schema…"))
         a.triggered.connect(lambda *_: self.dock.import_schema())
-        a = m.addAction("Create version tables…")
+        a = m.addAction(tr("Create version tables…"))
         a.triggered.connect(lambda *_: self.dock.create_archive_schema())
         m.addSeparator()
-        a = m.addAction("New table in a GeoPackage…")
+        a = m.addAction(tr("New table in a GeoPackage…"))
         a.triggered.connect(lambda *_: self.create_gpkg())
-        a = m.addAction("New table in a database connection…")
+        a = m.addAction(tr("New table in a database connection…"))
         a.triggered.connect(lambda *_: self.create_db())
-        a = m.addAction("Add missing fields to the chosen table")
+        a = m.addAction(tr("Add missing fields to the chosen table"))
         a.triggered.connect(lambda *_: self.add_master_fields())
         b.setMenu(m)
         row.addWidget(b)
-        f.addRow("Master street names", row)
+        f.addRow(tr("Master street names"), row)
         self.lbl_addr = QLabel()
-        f.addRow("Address points", self.lbl_addr)
+        f.addRow(tr("Address points"), self.lbl_addr)
         row = QHBoxLayout()
         self.ed_link = QLineEdit()
         row.addWidget(self.ed_link, 1)
-        b = QPushButton("Add to layers")
-        b.setToolTip("Add the link field to the centerline and address layers if missing")
+        b = QPushButton(tr("Add to layers"))
+        b.setToolTip(tr("Add the link field to the centerline and address layers if missing"))
         b.clicked.connect(lambda *_: self.add_link_fields())
         row.addWidget(b)
-        f.addRow("Link field", row)
+        f.addRow(tr("Link field"), row)
         f.addRow(hint("The centerline is chosen at the top of the tool windows."))
         self.layers_group = g                       # shown on Settings, Layers
 
         # -- uniqueness (shown on Settings) --------------------------------
-        g = QGroupBox("Name uniqueness")
+        g = QGroupBox(tr("Name uniqueness"))
         f = QFormLayout(g)
         self.cb_scope = combo([("County-wide", "county"), ("Per field value", "field")])
         self.cb_scope_field = combo(SCOPE_FIELDS)
@@ -100,26 +101,26 @@ class StreetsTab(QWidget):
             lambda *_: self.cb_scope_field.setEnabled(self.cb_scope.currentData() == "field"))
         self.cb_strict = combo([("Full road name (directionals, name, types)", N.STRICT_FULL),
                                 ("Ignore street type (Oak St = Oak Ave)", N.STRICT_IGNORE_TYPE)])
-        self.chk_sound = QCheckBox("Warn about sound-alike names (Smith / Smyth)")
+        self.chk_sound = QCheckBox(tr("Warn about sound-alike names (Smith / Smyth)"))
         self.cb_action = combo([("Block duplicates", "block"), ("Warn only", "warn")])
-        f.addRow("Scope", self.cb_scope)
-        f.addRow("Scope field", self.cb_scope_field)
-        f.addRow("Compare", self.cb_strict)
+        f.addRow(tr("Scope"), self.cb_scope)
+        f.addRow(tr("Scope field"), self.cb_scope_field)
+        f.addRow(tr("Compare"), self.cb_strict)
         f.addRow(self.chk_sound)
-        f.addRow("Duplicates", self.cb_action)
-        b = QPushButton("Street types…")
-        b.setToolTip("NENA and USPS street types for the name form. Add local types and abbreviations here.")
+        f.addRow(tr("Duplicates"), self.cb_action)
+        b = QPushButton(tr("Street types…"))
+        b.setToolTip(tr("NENA and USPS street types for the name form. Add local types and abbreviations here."))
         b.clicked.connect(self.edit_types)
         f.addRow(b)
         self.uniqueness_group = g
         self.street_types = StreetTypeSettings()
 
-        g = QGroupBox("When names change")
+        g = QGroupBox(tr("When names change"))
         v = QVBoxLayout(g)
-        self.chk_alias = QCheckBox("Keep the old name as a retired alias when renaming")
-        self.chk_cascade = QCheckBox("Edits typed into the master table cascade to linked features")
-        self.chk_copy = QCheckBox("Picking a StreetID on a feature copies the name parts")
-        self.chk_stamp = QCheckBox("Set DateUpdate on changed features")
+        self.chk_alias = QCheckBox(tr("Keep the old name as a retired alias when renaming"))
+        self.chk_cascade = QCheckBox(tr("Edits typed into the master table cascade to linked features"))
+        self.chk_copy = QCheckBox(tr("Picking a StreetID on a feature copies the name parts"))
+        self.chk_stamp = QCheckBox(tr("Set DateUpdate on changed features"))
         for w in (self.chk_alias, self.chk_cascade, self.chk_copy, self.chk_stamp):
             v.addWidget(w)
         self.behaviour_group = g
@@ -140,15 +141,15 @@ class StreetsTab(QWidget):
         lay.addLayout(grid)
 
         # -- street list ---------------------------------------------------
-        g = QGroupBox("Streets")
+        g = QGroupBox(tr("Streets"))
         v = QVBoxLayout(g)
         row = QHBoxLayout()
         self.ed_search = QLineEdit()
-        self.ed_search.setPlaceholderText("Search names…")
+        self.ed_search.setPlaceholderText(tr("Search names…"))
         self.ed_search.textChanged.connect(lambda *_: self._filter())
-        self.chk_retired = QCheckBox("Show retired")
+        self.chk_retired = QCheckBox(tr("Show retired"))
         self.chk_retired.toggled.connect(lambda *_: self._filter())
-        b = QPushButton("Refresh")
+        b = QPushButton(tr("Refresh"))
         b.clicked.connect(lambda *_: self.refresh_list())
         row.addWidget(self.ed_search, 1)
         row.addWidget(self.chk_retired)
@@ -181,7 +182,7 @@ class StreetsTab(QWidget):
         s = self.pcfg.streets
         self.cb_master.setLayer(layer_for(s, "master"))
         addr = layer_for(s, "address")
-        self.lbl_addr.setText(addr.name() if addr else "<i>none (Addresses window)</i>")
+        self.lbl_addr.setText(addr.name() if addr else tr("<i>none (Addresses window)</i>"))
         self.ed_link.setText(s.street_id_field)
         set_combo_data(self.cb_scope, s.scope_mode)
         set_combo_data(self.cb_scope_field, s.scope_field or "MSAGComm_L")
@@ -225,7 +226,7 @@ class StreetsTab(QWidget):
         return self.pcfg
 
     def save(self):
-        self.dock._guard(lambda: (self.store(), self.dock._msg("Street-name settings saved in the project.",
+        self.dock._guard(lambda: (self.store(), self.dock._msg(tr("Street-name settings saved in the project."),
                                                                  "Success")))
 
     def service(self) -> StreetService:
@@ -246,7 +247,7 @@ class StreetsTab(QWidget):
 
     # ------------------------------------------------------------------ table creation
     def create_gpkg(self):
-        path, _ = QFileDialog.getSaveFileName(self, "GeoPackage for the street names", self.dock._last_dir(),
+        path, _ = QFileDialog.getSaveFileName(self, tr("GeoPackage for the street names"), self.dock._last_dir(),
                                               "GeoPackage (*.gpkg)")
         if not path:
             return
@@ -258,24 +259,24 @@ class StreetsTab(QWidget):
             QgsProject.instance().addMapLayer(lyr)
             self.cb_master.setLayer(lyr)
             self.store()
-            self.dock._msg(f"Street names table created in {path}.", "Success")
+            self.dock._msg(tr('Street names table created in {0}.').format(path), "Success")
         self.dock._guard(do)
 
     def create_db(self):
         conns = REPO.db_connections()
         if not conns:
-            self.dock._msg("No database connections are configured in QGIS (Data Source Manager).", "Warning")
+            self.dock._msg(tr("No database connections are configured in QGIS (Data Source Manager)."), "Warning")
             return
         labels = [c[0] for c in conns]
-        label, ok = QInputDialog.getItem(self, "Street names table", "Database connection:", labels, 0, False)
+        label, ok = QInputDialog.getItem(self, tr("Street names table"), tr("Database connection:"), labels, 0, False)
         if not ok:
             return
         _l, key, name = conns[labels.index(label)]
-        schema, ok = QInputDialog.getText(self, "Street names table", "Schema (empty for none):",
-                                          text="public" if key == "postgres" else "")
+        schema, ok = QInputDialog.getText(self, tr("Street names table"), tr("Schema (empty for none):"),
+                                          text=tr("public") if key == "postgres" else "")
         if not ok:
             return
-        table, ok = QInputDialog.getText(self, "Street names table", "Table name:", text=REPO.DEFAULT_TABLE)
+        table, ok = QInputDialog.getText(self, tr("Street names table"), tr("Table name:"), text=REPO.DEFAULT_TABLE)
         if not ok or not table.strip():
             return
 
@@ -284,7 +285,7 @@ class StreetsTab(QWidget):
             QgsProject.instance().addMapLayer(lyr)
             self.cb_master.setLayer(lyr)
             self.store()
-            self.dock._msg(f"Street names table '{table}' created through '{name}'.", "Success")
+            self.dock._msg(tr("Street names table '{0}' created through '{1}'.").format(table, name), "Success")
         self.dock._guard(do)
 
     def add_master_fields(self):
@@ -293,7 +294,7 @@ class StreetsTab(QWidget):
             if lyr is None:
                 raise ConfigError("Choose a table first.")
             added = REPO.StreetRepository(lyr).add_missing_fields()
-            self.dock._msg(f"Added {len(added)} field(s)." if added else "The table already has every field.",
+            self.dock._msg(tr('Added {0} field(s).').format(len(added)) if added else tr("The table already has every field."),
                            "Success")
         self.dock._guard(do)
 
@@ -310,8 +311,8 @@ class StreetsTab(QWidget):
                 self.dock.mapping.load(self.dock.cfg)
                 self.dock._persist()
             self.store()
-            self.dock._msg(f"'{name}' added to: {', '.join(done)} (save the layers to keep it)." if done
-                           else f"'{name}' already exists on the layers.", "Success")
+            self.dock._msg(tr("'{0}' added to: {1} (save the layers to keep it).").format(name, ', '.join(done)) if done
+                           else tr("'{0}' already exists on the layers.").format(name), "Success")
         self.dock._guard(do)
 
     # ------------------------------------------------------------------ actions
@@ -320,7 +321,7 @@ class StreetsTab(QWidget):
             svc = self.service()
             report = svc.analyse_centerlines()
             if not report.groups:
-                self.dock._msg("No named centerlines found (check the St_* field mapping).", "Warning")
+                self.dock._msg(tr("No named centerlines found (check the St_* field mapping)."), "Warning")
                 return
             dlg = BuildDialog(self, report)
             if not dlg.exec():
@@ -329,9 +330,7 @@ class StreetsTab(QWidget):
             rep = svc.build_from_centerlines(dlg.chk_rewrite.isChecked(), dlg.chk_addr.isChecked(),
                                              dlg.chk_overwrite.isChecked(), chosen)
             self.refresh_list()
-            self.dock._msg(f"{rep.created} street name(s) created, {rep.reused} reused; linked "
-                           f"{rep.linked_centerlines} centerline(s) and {rep.linked_addresses} address(es); "
-                           f"{rep.rewritten} spelling(s) standardised. Save the layers to keep the changes.",
+            self.dock._msg(tr('{0} street name(s) created, {1} reused; linked {2} centerline(s) and {3} address(es); {4} spelling(s) standardised. Save the layers to keep the changes.').format(rep.created, rep.reused, rep.linked_centerlines, rep.linked_addresses, rep.rewritten),
                            "Success")
         self.dock._guard(do)
 
@@ -341,8 +340,8 @@ class StreetsTab(QWidget):
             fname = self.pcfg.streets.street_id_field
             n = setup_relations(svc.master, [(ll.layer, ll.acc.fields.at(ll.acc.index["StreetID"]).name())
                                              for ll in svc.linked if ll.usable])
-            self.dock._msg(f"StreetID is now a drop-down of master names on {n} layer(s)." if n else
-                           f"No layer has the '{fname}' field yet – use 'Add to layers' first.",
+            self.dock._msg(tr('StreetID is now a drop-down of master names on {0} layer(s).').format(n) if n else
+                           tr("No layer has the '{0}' field yet – use 'Add to layers' first.").format(fname),
                            "Success" if n else "Warning")
         self.dock._guard(do)
 
@@ -361,7 +360,7 @@ class StreetsTab(QWidget):
     def sync(self):
         def do():
             res = self.service().sync()
-            self.dock._msg("Names synced: " + ", ".join(f"{v} {k} feature(s)" for k, v in res.items()), "Success")
+            self.dock._msg(tr("Names synced: ") + ", ".join(f"{v} {k} feature(s)" for k, v in res.items()), "Success")
         self.dock._guard(do)
 
     # ------------------------------------------------------------------ list
@@ -405,10 +404,10 @@ class StreetsTab(QWidget):
             rec, warnings = svc.add_street(dlg.parts(), dlg.scope())
             self.refresh_list()
             self._select_sid(rec.street_id)
-            self.dock._msg(f"Added '{rec.full_name}'." + (" Note: similar names exist." if warnings else ""),
+            self.dock._msg(tr("Added '{0}'.").format(rec.full_name) + (tr(" Note: similar names exist.") if warnings else ""),
                            "Success")
             if self.dock.layer is not None and QMessageBox.question(
-                    self, "Draw road", f"Draw '{rec.full_name}' on the map now?"
+                    self, tr("Draw road"), tr("Draw '{0}' on the map now?").format(rec.full_name)
                     ) == QMessageBox.StandardButton.Yes:
                 self._start_draw(rec.street_id, rec.full_name)
         self.dock._guard(do)
@@ -442,7 +441,7 @@ class StreetsTab(QWidget):
         iface.setActiveLayer(layer)
         self._draw_tool = DrawStreetTool(self.dock, layer, sid, full_name)
         iface.mapCanvas().setMapTool(self._draw_tool)
-        self.dock._msg(f"Draw '{full_name}': click to add points, right-click to finish (Esc cancels).", "Info")
+        self.dock._msg(tr("Draw '{0}': click to add points, right-click to finish (Esc cancels).").format(full_name), "Info")
 
     def rename(self):
         def do():
@@ -459,14 +458,12 @@ class StreetsTab(QWidget):
             if not dlg.exec():
                 return
             new_name = N.full_name(dlg.parts())
-            if QMessageBox.question(self, "Rename street",
-                                    f"Rename '{rec.full_name}' to '{new_name}'?\n\n{seg} centerline(s) and {adr} "
-                                    "address point(s) will be updated.") != QMessageBox.StandardButton.Yes:
+            if QMessageBox.question(self, tr("Rename street"),
+                                    tr("Rename '{0}' to '{1}'?\n\n{2} centerline(s) and {3} address point(s) will be updated.").format(rec.full_name, new_name, seg, adr)) != QMessageBox.StandardButton.Yes:
                 return
             res = svc.rename(sid, dlg.parts(), dlg.scope(), dlg.chk_alias.isChecked())
             self.refresh_list()
-            self.dock._msg(f"Renamed to '{new_name}': {res.get('centerline', 0)} centerline(s), "
-                           f"{res.get('address', 0)} address(es) updated. Save the layers to keep the changes.",
+            self.dock._msg(tr("Renamed to '{0}': {1} centerline(s), {2} address(es) updated. Save the layers to keep the changes.").format(new_name, res.get('centerline', 0), res.get('address', 0)),
                            "Success")
         self.dock._guard(do)
 
@@ -476,10 +473,8 @@ class StreetsTab(QWidget):
             sid = self._selected_sid()
             rec = svc.repo.by_id().get(sid)
             seg, adr = svc.rename_preview(sid)
-            if QMessageBox.question(self, "Retire street",
-                                    f"Retire '{rec.full_name}'? It stays in the table for history and alias "
-                                    f"searches.\n\n{seg} centerline(s) and {adr} address point(s) still use it – "
-                                    "validation will flag them.") != QMessageBox.StandardButton.Yes:
+            if QMessageBox.question(self, tr("Retire street"),
+                                    tr("Retire '{0}'? It stays in the table for history and alias searches.\n\n{1} centerline(s) and {2} address point(s) still use it – validation will flag them.").format(rec.full_name, seg, adr)) != QMessageBox.StandardButton.Yes:
                 return
             svc.retire(sid)
             self.refresh_list()
@@ -493,8 +488,8 @@ class StreetsTab(QWidget):
             if not fids:
                 raise ConfigError("Select centerlines on the map first.")
             rec = svc.repo.by_id().get(sid)
-            if QMessageBox.question(self, "Assign street",
-                                    f"Give {len(fids)} selected centerline(s) the name '{rec.full_name}'?"
+            if QMessageBox.question(self, tr("Assign street"),
+                                    tr("Give {0} selected centerline(s) the name '{1}'?").format(len(fids), rec.full_name)
                                     ) != QMessageBox.StandardButton.Yes:
                 return
             # addresses along segments that change street = renaming part of a road
@@ -550,7 +545,7 @@ class StreetsTab(QWidget):
             dlg.exec()
             if dlg.run:
                 dbsql.run_sql(svc.master, sql)
-                self.dock._msg("Integrity constraints and triggers created in the database.", "Success")
+                self.dock._msg(tr("Integrity constraints and triggers created in the database."), "Success")
         self.dock._guard(do)
 
     def select(self):

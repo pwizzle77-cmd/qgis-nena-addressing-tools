@@ -30,6 +30,7 @@ from ..core.archive_model import ROLE_TITLE
 from ..core.archive_watch import _coerce, _live_names, _values, key_fields_for, pairing
 from ..core.project_config import load_project_config
 from .widgets import NormalDialog, hint, icon
+from ..i18n import tr
 
 SETTINGS_KEY = "nena_addressing_and_rcl_tools/history_window"
 # Edit-tracking columns the save fills itself. A roll back leaves them to the save.
@@ -119,7 +120,7 @@ class HistoryWindow(NormalDialog):
         self.iface = iface
         self.notify = notify
         self.setObjectName("NenaHistoryWindow")
-        self.setWindowTitle("NENA feature history")
+        self.setWindowTitle(tr("NENA feature history"))
         self.setWindowIcon(icon("history.svg"))
         self.setModal(False)
         self.setWindowFlag(Qt.WindowType.WindowContextHelpButtonHint, False)
@@ -144,19 +145,19 @@ class HistoryWindow(NormalDialog):
         lay = QVBoxLayout(self)
 
         top = QHBoxLayout()
-        top.addWidget(QLabel("Feature:"))
+        top.addWidget(QLabel(tr("Feature:")))
         self.cb_feature = QComboBox()
         self.cb_feature.setMinimumWidth(320)
-        self.cb_feature.setToolTip("The selected roads, addresses, and other tracked features. "
-                                   "Pick one to see its history.")
+        self.cb_feature.setToolTip(tr("The selected roads, addresses, and other tracked features. "
+                                   "Pick one to see its history."))
         self.cb_feature.currentIndexChanged.connect(self._feature_picked)
         top.addWidget(self.cb_feature, 1)
-        self.chk_follow = QCheckBox("Follow map selection")
+        self.chk_follow = QCheckBox(tr("Follow map selection"))
         self.chk_follow.setChecked(True)
-        self.chk_follow.setToolTip("Show the history of whatever road or address you select on the map")
+        self.chk_follow.setToolTip(tr("Show the history of whatever road or address you select on the map"))
         self.chk_follow.toggled.connect(lambda on: on and self._selection_changed())
         top.addWidget(self.chk_follow)
-        self.btn_refresh = QPushButton("Refresh")
+        self.btn_refresh = QPushButton(tr("Refresh"))
         self.btn_refresh.clicked.connect(self.reload)
         top.addWidget(self.btn_refresh)
         lay.addLayout(top)
@@ -168,7 +169,7 @@ class HistoryWindow(NormalDialog):
         split.setChildrenCollapsible(False)
 
         self.tbl_versions = _table(["Version", "Saved", "By", "Change", "What changed"])
-        self.tbl_versions.setToolTip("Every saved version of this feature, newest first")
+        self.tbl_versions.setToolTip(tr("Every saved version of this feature, newest first"))
         self.tbl_versions.itemSelectionChanged.connect(self._version_picked)
         self.tbl_versions.itemDoubleClicked.connect(lambda *_: self._zoom_version())
         split.addWidget(self.tbl_versions)
@@ -182,17 +183,17 @@ class HistoryWindow(NormalDialog):
         self.lbl_changes = hint("")
         cl.addWidget(self.lbl_changes)
         cl.addWidget(self.tbl_changes)
-        self.tabs.addTab(changes_page, "What changed")
+        self.tabs.addTab(changes_page, tr("What changed"))
         # All fields
         fields_page = QWidget()
         fl = QVBoxLayout(fields_page)
         fl.setContentsMargins(4, 4, 4, 4)
-        self.chk_differs = QCheckBox("Only fields that differ from the feature now")
+        self.chk_differs = QCheckBox(tr("Only fields that differ from the feature now"))
         self.chk_differs.toggled.connect(lambda *_: self._fill_fields())
         fl.addWidget(self.chk_differs)
         self.tbl_fields = _table(["Field", "In this version", "Now"])
         fl.addWidget(self.tbl_fields)
-        self.tabs.addTab(fields_page, "All fields")
+        self.tabs.addTab(fields_page, tr("All fields"))
         # Stored JSON
         json_page = QWidget()
         jl = QHBoxLayout(json_page)
@@ -208,27 +209,27 @@ class HistoryWindow(NormalDialog):
             col.addWidget(QLabel(title))
             col.addWidget(box)
             jl.addLayout(col)
-        self.tabs.addTab(json_page, "Stored JSON")
+        self.tabs.addTab(json_page, tr("Stored JSON"))
         split.addWidget(self.tabs)
         split.setStretchFactor(0, 2)
         split.setStretchFactor(1, 3)
         lay.addWidget(split, 1)
 
         buttons = QHBoxLayout()
-        self.chk_shape = QCheckBox("Show this version's shape on the map")
+        self.chk_shape = QCheckBox(tr("Show this version's shape on the map"))
         self.chk_shape.setChecked(True)
         self.chk_shape.toggled.connect(lambda *_: self._show_shape())
         buttons.addWidget(self.chk_shape)
-        self.btn_zoom = QPushButton("Zoom to version")
+        self.btn_zoom = QPushButton(tr("Zoom to version"))
         self.btn_zoom.clicked.connect(self._zoom_version)
         buttons.addWidget(self.btn_zoom)
         buttons.addStretch(1)
         self.btn_rollback = QPushButton(icon("undo_address.svg"), "Roll back to this version…")
-        self.btn_rollback.setToolTip("Write the values (and shape) of the version picked above back onto "
-                                     "the feature")
+        self.btn_rollback.setToolTip(tr("Write the values (and shape) of the version picked above back onto "
+                                     "the feature"))
         self.btn_rollback.clicked.connect(self._rollback)
         buttons.addWidget(self.btn_rollback)
-        btn_close = QPushButton("Close")
+        btn_close = QPushButton(tr("Close"))
         btn_close.clicked.connect(self.close)
         buttons.addWidget(btn_close)
         lay.addLayout(buttons)
@@ -647,7 +648,7 @@ class HistoryWindow(NormalDialog):
         layer = target.layer
         feat = layer.getFeature(target.fid)
         if feat is None or not feat.isValid():
-            QMessageBox.warning(self, "Roll back", "The feature is no longer on the layer.")
+            QMessageBox.warning(self, tr("Roll back"), tr("The feature is no longer on the layer."))
             return
         changes = H.rollback_changes(entry, _values(feat), _live_names(layer), keep=KEEP_FIELDS)
         shape = None
@@ -656,8 +657,8 @@ class HistoryWindow(NormalDialog):
             if current is None or current.isNull() or not current.equals(entry.geometry):
                 shape = QgsGeometry(entry.geometry)
         if not changes and shape is None:
-            QMessageBox.information(self, "Roll back",
-                                    f"The feature already matches version {entry.version or '?'}.")
+            QMessageBox.information(self, tr("Roll back"),
+                                    tr('The feature already matches version {0}.').format(entry.version or '?'))
             return
         dlg = RollbackDialog(target.label, entry, changes, shape is not None, self)
         if not dlg.exec():
@@ -672,7 +673,7 @@ class HistoryWindow(NormalDialog):
         layer = target.layer
         was_editing = layer.isEditable()
         if not was_editing and not layer.startEditing():
-            QMessageBox.warning(self, "Roll back", f"Could not start editing '{layer.name()}'.")
+            QMessageBox.warning(self, tr("Roll back"), tr("Could not start editing '{0}'.").format(layer.name()))
             return
         fields = layer.fields()
         number = entry.version or "?"
@@ -699,7 +700,7 @@ class HistoryWindow(NormalDialog):
             layer.destroyEditCommand()
             if not was_editing:
                 layer.rollBack()
-            QMessageBox.warning(self, "Roll back", f"The roll back was not applied: {exc}")
+            QMessageBox.warning(self, tr("Roll back"), tr('The roll back was not applied: {0}').format(exc))
             return
         layer.endEditCommand()
 
@@ -711,12 +712,12 @@ class HistoryWindow(NormalDialog):
             if not layer.commitChanges():
                 errors = "\n".join(layer.commitErrors()) if hasattr(layer, "commitErrors") else ""
                 layer.rollBack()
-                QMessageBox.warning(self, "Roll back", f"'{layer.name()}' did not save the roll back.\n\n{errors}")
+                QMessageBox.warning(self, tr("Roll back"), tr("'{0}' did not save the roll back.\n\n{1}").format(layer.name(), errors))
                 return
             tracked = " It was recorded as a new version." if self._pcfg and self._pcfg.archive.enabled else ""
-            self.notify("Success", f"Rolled back to version {number}.{tracked}")
+            self.notify("Success", tr('Rolled back to version {0}.{1}').format(number, tracked))
         if failed:
-            self.notify("Warning", "These could not be written back: " + ", ".join(failed))
+            self.notify("Warning", tr("These could not be written back: ") + ", ".join(failed))
         layer.triggerRepaint()
         # The new version row is written just after the save returns.
         QTimer.singleShot(600, self.reload)
@@ -728,13 +729,12 @@ class RollbackDialog(NormalDialog):
     def __init__(self, label, entry, changes, shape_differs, parent=None):
         super().__init__(parent)
         self.setObjectName("NenaRollbackDialog")
-        self.setWindowTitle(f"Roll back to version {entry.version or '?'}")
+        self.setWindowTitle(tr('Roll back to version {0}').format(entry.version or '?'))
         self.setWindowFlag(Qt.WindowType.WindowContextHelpButtonHint, False)
         lay = QVBoxLayout(self)
         when = _when_text(entry.when)
         who = f" by {entry.who}" if entry.who else ""
-        lay.addWidget(QLabel(f"<b>{label}</b><br>Restore the values saved in version "
-                             f"{entry.version or '?'} ({when}{who})."))
+        lay.addWidget(QLabel(tr('<b>{0}</b><br>Restore the values saved in version {1} ({2}{3}).').format(label, entry.version or '?', when, who)))
         if changes:
             t = _table(["Field", "Now", "Will become"])
             for pos, change in enumerate(changes):
@@ -747,11 +747,11 @@ class RollbackDialog(NormalDialog):
             lay.addWidget(t)
         else:
             lay.addWidget(hint("Every field already matches that version."))
-        self.chk_shape = QCheckBox("Also restore the shape from that version")
+        self.chk_shape = QCheckBox(tr("Also restore the shape from that version"))
         self.chk_shape.setChecked(shape_differs)
         self.chk_shape.setEnabled(shape_differs)
         if not shape_differs:
-            self.chk_shape.setText("The shape already matches that version")
+            self.chk_shape.setText(tr("The shape already matches that version"))
         lay.addWidget(self.chk_shape)
         lay.addWidget(hint("WhoEntered, LastUpdatedBy, and DateUpdate are filled by the save, not copied "
                            "from the old version. If the layer is not being edited, the roll back is saved "

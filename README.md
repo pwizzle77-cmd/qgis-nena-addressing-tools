@@ -2,6 +2,9 @@
 
 **A QGIS plugin that handles the day-to-day work of 911 addressing.**
 
+The interface follows the QGIS locale. English, Dutch, French, German, Italian, Japanese,
+Polish, European Portuguese, Simplified Chinese, Spanish, and Swedish are available.
+
 Keep one clean list of street names, give your road centerlines their address ranges, and place new addresses by clicking on the map. The plugin also checks your data before you send it to your 911 authority or state.
 
 ![Roads with direction arrows, From/To numbers at each end, and labelled address points](docs/images/map-ranges.png)

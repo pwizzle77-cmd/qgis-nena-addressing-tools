@@ -19,6 +19,7 @@ from ..core.layer_access import ConfigError
 from ..core.project_config import load_project_config
 from ..core.qt_safety import alive
 from ..core.ranger import RangeEngine, distance_overrides
+from ..i18n import tr
 
 
 def _line_mode():
@@ -48,7 +49,7 @@ class DrawStreetTool(QgsMapToolDigitizeFeature):
         canvas = self.canvas()
         canvas.unsetMapTool(self)
         if geom.isNull() or geom.isEmpty() or geom.length() <= 0:
-            self.dock._msg("Nothing was drawn.", "Warning")
+            self.dock._msg(tr("Nothing was drawn."), "Warning")
             return
         if QgsWkbTypes.isMultiType(layer.wkbType()) and not geom.isMultipart():
             geom.convertToMultiType()
@@ -61,7 +62,7 @@ class DrawStreetTool(QgsMapToolDigitizeFeature):
         ok = layer.addFeature(new)
         layer.endEditCommand()
         if not ok:
-            self.dock._msg("QGIS did not accept the new road.", "Warning")
+            self.dock._msg(tr("QGIS did not accept the new road."), "Warning")
             return
         # let the edit watcher finish its own work first
         QTimer.singleShot(50, lambda: self.dock._guard(lambda: self._name_and_range(layer, geom)))
@@ -95,6 +96,4 @@ class DrawStreetTool(QgsMapToolDigitizeFeature):
         self.dock.streets.refresh_list()
         units = {"feet": "ft", "us_survey_feet": "US ft", "meters": "m"}.get(
             overrides["interval_units"], overrides["interval_units"])
-        self.dock._msg(f"Drew {self.street_name} ({len(fids)} segment(s)): named and ranged at one number "
-                       f"every {overrides['interval_distance']:g} {units}. {report.updated} updated. "
-                       "Save the layer to keep it.", "Success")
+        self.dock._msg(tr('Drew {0} ({1} segment(s)): named and ranged at one number every {2:g} {3}. {4} updated. Save the layer to keep it.').format(self.street_name, len(fids), overrides['interval_distance'], units, report.updated), "Success")

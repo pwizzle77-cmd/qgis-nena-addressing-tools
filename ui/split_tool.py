@@ -17,6 +17,7 @@ from qgis.PyQt.QtGui import QColor
 from ..compat import geometry_type_line, msg_level
 from ..core.layer_access import ConfigError
 from ..core.split_ops import split_and_rerange
+from ..i18n import tr
 
 
 class SplitRerangeTool(QgsMapTool):
@@ -91,14 +92,14 @@ class SplitRerangeTool(QgsMapTool):
             return
         layer, cfg = self.get_target()
         if layer is None:
-            self.notify("Warning", "Choose a centerline layer in a NENA window first.")
+            self.notify("Warning", tr("Choose a centerline layer in a NENA window first."))
             return
         if not layer.isEditable():
-            self.notify("Warning", f"Toggle editing on '{layer.name()}' to split features.")
+            self.notify("Warning", tr("Toggle editing on '{0}' to split features.").format(layer.name()))
             return
         hit = self._find(event)
         if hit is None:
-            self.notify("Info", "No centerline under the cursor.")
+            self.notify("Info", tr("No centerline under the cursor."))
             return
         _layer, fid, pt, _geom = hit
         try:
@@ -107,11 +108,11 @@ class SplitRerangeTool(QgsMapTool):
             self.notify("Warning", str(exc))
             return
         except Exception as exc:  # noqa: BLE001
-            self.notify("Critical", f"Split failed: {exc}")
+            self.notify("Critical", tr('Split failed: {0}').format(exc))
             return
         self._clear_preview()
         layer.triggerRepaint()
-        self.notify("Success", f"Split feature {fid} (new feature {new_id}). {text}")
+        self.notify("Success", tr('Split feature {0} (new feature {1}). {2}').format(fid, new_id, text))
 
     def keyPressEvent(self, event):  # noqa: N802 - Qt API
         if event.key() == Qt.Key.Key_Escape:

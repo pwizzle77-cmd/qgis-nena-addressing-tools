@@ -5,6 +5,7 @@ from qgis.PyQt.QtWidgets import QDialogButtonBox, QFormLayout, QLabel, QVBoxLayo
 
 from .ranging_tab import METHOD_HELP, METHOD_ITEMS
 from .widgets import NormalDialog, combo, hint, set_combo_data
+from ..i18n import tr
 
 
 class RedistributeMethodDialog(NormalDialog):
@@ -12,15 +13,15 @@ class RedistributeMethodDialog(NormalDialog):
 
     def __init__(self, parent, default_method):
         super().__init__(parent)
-        self.setWindowTitle("Redistribute ranges")
+        self.setWindowTitle(tr("Redistribute ranges"))
         lay = QVBoxLayout(self)
-        lay.addWidget(QLabel("Spread the combined range of the selected segments by their length, "
-                             "using:"))
+        lay.addWidget(QLabel(tr("Spread the combined range of the selected segments by their length, "
+                             "using:")))
         form = QFormLayout()
         self.cb_method = combo(METHOD_ITEMS)
         set_combo_data(self.cb_method, default_method)
         self.cb_method.currentIndexChanged.connect(self._update_help)
-        form.addRow("Method", self.cb_method)
+        form.addRow(tr("Method"), self.cb_method)
         lay.addLayout(form)
         self.lbl_help = hint("")
         lay.addWidget(self.lbl_help)

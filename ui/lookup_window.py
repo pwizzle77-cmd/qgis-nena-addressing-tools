@@ -22,6 +22,7 @@ from ..core import lookups as L
 from ..core.layer_access import ConfigError, ensure_editable
 from ..core.project_config import load_project_config, remember, save_project_config
 from .widgets import NormalDialog, hint
+from ..i18n import tr
 
 ROLE_FID = Qt.ItemDataRole.UserRole
 ROLE_LIST = Qt.ItemDataRole.UserRole   # used on other items than ROLE_FID
@@ -50,13 +51,13 @@ class LoadValuesDialog(NormalDialog):
 
     def __init__(self, parent, found, existing_rows):
         super().__init__(parent)
-        self.setWindowTitle("Load values from my data")
+        self.setWindowTitle(tr("Load values from my data"))
         self.resize(520, 560)
         lay = QVBoxLayout(self)
         lay.addWidget(hint("These values are on your address points and centerlines but not yet in the lists. "
                            "Untick anything that is a typo, then click OK to add the rest."))
         self.tree = QTreeWidget()
-        self.tree.setHeaderLabels(["Value", "Parent"])
+        self.tree.setHeaderLabels([tr("Value"), tr("Parent")])
         self.tree.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         lay.addWidget(self.tree, 1)
         self.total = 0
@@ -64,7 +65,7 @@ class LoadValuesDialog(NormalDialog):
             rows = L.new_domain_rows(name, found.get(name, []), existing_rows)
             if not rows:
                 continue
-            top = QTreeWidgetItem([f"{L.DOMAIN_TITLE[name]} ({len(rows)} new)", ""])
+            top = QTreeWidgetItem([tr('{0} ({1} new)').format(L.DOMAIN_TITLE[name], len(rows)), ""])
             top.setData(0, ROLE_LIST, name)
             top.setFlags(top.flags() | Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsAutoTristate)
             top.setCheckState(0, Qt.CheckState.Checked)
@@ -114,10 +115,10 @@ class LookupPage(QWidget):
         lay.addWidget(split, 1)
 
         # -- every list and its status --------------------------------------
-        top = QGroupBox("Lists")
+        top = QGroupBox(tr("Lists"))
         top_lay = QVBoxLayout(top)
         self.status = QTreeWidget()
-        self.status.setHeaderLabels(["List", "Stored in", "Drop-downs on"])
+        self.status.setHeaderLabels([tr("List"), tr("Stored in"), tr("Drop-downs on")])
         self.status.setRootIsDecorated(True)
         self.status.setUniformRowHeights(True)
         header = self.status.header()
@@ -151,17 +152,17 @@ class LookupPage(QWidget):
         split.addWidget(top)
 
         # -- editor for one list --------------------------------------------
-        bottom = QGroupBox("Values")
+        bottom = QGroupBox(tr("Values"))
         self.editor_box = bottom
         ed = QVBoxLayout(bottom)
         head = QHBoxLayout()
-        self.lbl_table = QLabel("Table")
+        self.lbl_table = QLabel(tr("Table"))
         head.addWidget(self.lbl_table)
         self.cb_layer = QgsMapLayerComboBox()
         self.cb_layer.setFilters(table_layer_filter())
         self.cb_layer.setAllowEmptyLayer(True)
-        self.cb_layer.setToolTip("The table this list is stored in. It is found automatically; change it "
-                                 "only if you keep the list in a different table.")
+        self.cb_layer.setToolTip(tr("The table this list is stored in. It is found automatically; change it "
+                                 "only if you keep the list in a different table."))
         self.cb_layer.layerChanged.connect(lambda *_: self._layer_picked())
         head.addWidget(self.cb_layer, 1)
         ed.addLayout(head)
@@ -183,32 +184,32 @@ class LookupPage(QWidget):
 
         add = QHBoxLayout()
         self.ed_code = QLineEdit()
-        self.ed_code.setPlaceholderText("Code (stored)")
+        self.ed_code.setPlaceholderText(tr("Code (stored)"))
         self.ed_label = QLineEdit()
-        self.ed_label.setPlaceholderText("Label (shown)")
+        self.ed_label.setPlaceholderText(tr("Label (shown)"))
         self.cb_parent = QComboBox()
         self.cb_parent.setEditable(True)
-        self.cb_parent.setToolTip("Parent value, e.g. the ZIP code of a postal community")
+        self.cb_parent.setToolTip(tr("Parent value, e.g. the ZIP code of a postal community"))
         self.ed_label.returnPressed.connect(self._add)
         self.ed_code.returnPressed.connect(self._add)
-        self.b_add = QPushButton("Add")
-        self.b_add.setToolTip("Add this value to the list")
+        self.b_add = QPushButton(tr("Add"))
+        self.b_add.setToolTip(tr("Add this value to the list"))
         self.b_add.clicked.connect(self._add)
         for widget, stretch in ((self.ed_code, 1), (self.ed_label, 2), (self.cb_parent, 1), (self.b_add, 0)):
             add.addWidget(widget, stretch)
         ed.addLayout(add)
 
         tools = QHBoxLayout()
-        self.b_up = QPushButton("Move up")
+        self.b_up = QPushButton(tr("Move up"))
         self.b_up.clicked.connect(lambda: self._move(-1))
-        self.b_down = QPushButton("Move down")
+        self.b_down = QPushButton(tr("Move down"))
         self.b_down.clicked.connect(lambda: self._move(1))
-        self.b_sort = QPushButton("Sort A–Z")
-        self.b_sort.setToolTip("Put the values in alphabetical order of their label")
+        self.b_sort = QPushButton(tr("Sort A–Z"))
+        self.b_sort.setToolTip(tr("Put the values in alphabetical order of their label"))
         self.b_sort.clicked.connect(self._sort)
-        self.b_delete = QPushButton("Delete")
-        self.b_delete.setToolTip("Delete a value added by mistake. To stop offering a value that features "
-                                 "already use, untick In list instead.")
+        self.b_delete = QPushButton(tr("Delete"))
+        self.b_delete.setToolTip(tr("Delete a value added by mistake. To stop offering a value that features "
+                                 "already use, untick In list instead."))
         self.b_delete.clicked.connect(self._delete)
         for button in (self.b_up, self.b_down, self.b_sort):
             tools.addWidget(button)
@@ -272,12 +273,12 @@ class LookupPage(QWidget):
         keep = self._current
         self.status.blockSignals(True)
         self.status.clear()
-        tables = QTreeWidgetItem(["Lookup tables", "", ""])
+        tables = QTreeWidgetItem([tr("Lookup tables"), "", ""])
         for key, _table, title, _role in L.TABLE_SPECS:
             layer = self.layers.get(key)
             stored = layer.name() if layer is not None else "Missing"
             self._status_row(tables, f"table:{key}", title, stored, "table", key, layer is None)
-        local = QTreeWidgetItem(["Local lists", "", ""])
+        local = QTreeWidgetItem([tr("Local lists"), "", ""])
         domains = self.layers.get(L.DOMAINS_KEY)
         rows = L.read_rows(domains) if domains is not None else []
         for name in L.DOMAIN_NAMES:
@@ -285,7 +286,7 @@ class LookupPage(QWidget):
             stored = f"{domains.name()} · {count} value(s)" if domains is not None else "Missing"
             self._status_row(local, f"domain:{name}", L.DOMAIN_TITLE[name], stored, "domain", name,
                              domains is None)
-        fixed = QTreeWidgetItem(["Fixed NENA lists", "", ""])
+        fixed = QTreeWidgetItem([tr("Fixed NENA lists"), "", ""])
         for key, (title, pairs) in L.FIXED_LISTS.items():
             self._status_row(fixed, f"map:{key}", title, f"Built in · {len(pairs)} value(s)", "map", key)
         for group in (tables, local, fixed):
@@ -298,10 +299,10 @@ class LookupPage(QWidget):
         self.status.blockSignals(False)
         missing = [title for key, _t, title, _r in L.LOOKUP_SPECS if self.layers.get(key) is None]
         if missing:
-            self.lbl.setText("Missing: " + ", ".join(missing) + ". Click <b>Create missing tables</b>.")
+            self.lbl.setText(tr("Missing: ") + ", ".join(missing) + tr(". Click <b>Create missing tables</b>."))
         else:
             wired = sum(1 for item in self.report if item["status"] in ("wired", "ready"))
-            self.lbl.setText(f"All lookup tables are in the project. {wired} field(s) have a drop-down.")
+            self.lbl.setText(tr('All lookup tables are in the project. {0} field(s) have a drop-down.').format(wired))
         self._select(keep or "table:road_type")
 
     def _select(self, list_id):
@@ -325,7 +326,7 @@ class LookupPage(QWidget):
         kind, name = _kind_of(list_id)
         fixed = kind == "map"
         title = item.text(0)
-        self.editor_box.setTitle(f"Values · {title}")
+        self.editor_box.setTitle(tr('Values · {0}').format(title))
         for widget in (self.lbl_table, self.cb_layer):
             widget.setVisible(not fixed)
         for widget in (self.ed_code, self.ed_label, self.b_add, self.b_up, self.b_down, self.b_sort,
@@ -338,12 +339,9 @@ class LookupPage(QWidget):
                                                          L.DOMAIN_TITLE[parent_domain].endswith("s")
                                                          else L.DOMAIN_TITLE[parent_domain])
         if fixed:
-            self.lbl_fixed.setText("A fixed NENA list. Its values are built into the drop-down and need no table.")
+            self.lbl_fixed.setText(tr("A fixed NENA list. Its values are built into the drop-down and need no table."))
         elif kind == "domain":
-            self.lbl_fixed.setText("Stored in the shared domain-values table with Domain = "
-                                   f"<b>{name}</b>." + (" Each value can name its "
-                                                       f"{L.DOMAIN_TITLE[parent_domain].lower()[:-1]} as "
-                                                       "Parent, so the drop-down narrows to it."
+            self.lbl_fixed.setText(tr('Stored in the shared domain-values table with Domain = <b>{0}</b>.').format(name) + (tr(' Each value can name its {0} as Parent, so the drop-down narrows to it.').format(L.DOMAIN_TITLE[parent_domain].lower()[:-1])
                                                        if parent_domain else ""))
         else:
             self.lbl_fixed.setText("")
@@ -397,11 +395,11 @@ class LookupPage(QWidget):
             self.values.setHeaderLabels(cols)
             if kind == "map":
                 for label, code in L.FIXED_LISTS[name][1]:
-                    item = QTreeWidgetItem([code, label, "Yes"])
+                    item = QTreeWidgetItem([code, label, tr("Yes")])
                     item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
                     self.values.addTopLevelItem(item)
                 self.values.setColumnCount(2)
-                self.values.setHeaderLabels(["Code", "Label"])
+                self.values.setHeaderLabels([tr("Code"), tr("Label")])
                 self._resize()
                 return
             layer = self._layer()
@@ -433,7 +431,7 @@ class LookupPage(QWidget):
             self._filling = False
         self._resize()
         if self._layer() is None:
-            self.lbl.setText("This list has no table yet. Click <b>Create missing tables</b>.")
+            self.lbl.setText(tr("This list has no table yet. Click <b>Create missing tables</b>."))
 
     def _fill_parent_choices(self):
         kind, name = _kind_of(self._current)
@@ -454,7 +452,7 @@ class LookupPage(QWidget):
         """Run ``mutator(layer)`` and save at once (unless you already had the table open for editing)."""
         layer = self._layer()
         if layer is None:
-            self.dock._msg("This list has no table yet. Click Create missing tables.", "Warning")
+            self.dock._msg(tr("This list has no table yet. Click Create missing tables."), "Warning")
             return False
         try:
             started = ensure_editable(layer)
@@ -482,8 +480,7 @@ class LookupPage(QWidget):
             self.dock._msg(str(exc), "Warning")
             return False
         if not started:
-            self.dock._msg(f"{layer.name()} was already open for editing, so this change waits in its edit "
-                           "buffer. Save that layer to keep it.", "Info")
+            self.dock._msg(tr('{0} was already open for editing, so this change waits in its edit buffer. Save that layer to keep it.').format(layer.name()), "Info")
         return True
 
     def _item_changed(self, item, column):
@@ -507,7 +504,7 @@ class LookupPage(QWidget):
             value = item.text(column).strip()
             field = name
             if field in ("Code", "Label") and not value:
-                self.dock._msg(f"{field} cannot be empty.", "Warning")
+                self.dock._msg(tr('{0} cannot be empty.').format(field), "Warning")
                 QTimer.singleShot(0, self._fill_values)
                 return
 
@@ -527,12 +524,12 @@ class LookupPage(QWidget):
         kind, name = _kind_of(self._current)
         layer = self._layer()
         if layer is None:
-            self.dock._msg("This list has no table yet. Click Create missing tables.", "Warning")
+            self.dock._msg(tr("This list has no table yet. Click Create missing tables."), "Warning")
             QTimer.singleShot(0, self._fill_values)
             return
         cols = self._columns()
         if on and item.checkState(cols.index("In list")) != Qt.CheckState.Checked:
-            self.dock._msg("Tick In list first: a retired value cannot be the default.", "Warning")
+            self.dock._msg(tr("Tick In list first: a retired value cannot be the default."), "Warning")
             QTimer.singleShot(0, self._fill_values)
             return
         try:
@@ -560,12 +557,11 @@ class LookupPage(QWidget):
         try:
             L.apply_layer_defaults(pcfg, self.dock.layer)
         except Exception as exc:  # noqa: BLE001
-            self.dock._msg(f"Saved, but the field defaults could not be updated: {exc}", "Warning")
+            self.dock._msg(tr('Saved, but the field defaults could not be updated: {0}').format(exc), "Warning")
         if on:
-            self.lbl.setText(f"New features get <b>{item.text(1) or item.text(0)}</b> when the field is empty. "
-                             "Use <b>Fill empty fields</b> to give it to existing features.")
+            self.lbl.setText(tr('New features get <b>{0}</b> when the field is empty. Use <b>Fill empty fields</b> to give it to existing features.').format(item.text(1) or item.text(0)))
         else:
-            self.lbl.setText("This list has no default now. New features leave the field empty.")
+            self.lbl.setText(tr("This list has no default now. New features leave the field empty."))
         self._after_change()
 
     def _order_items(self):
@@ -619,15 +615,15 @@ class LookupPage(QWidget):
         code = self.ed_code.text().strip()
         label = self.ed_label.text().strip() or code
         if not code:
-            self.dock._msg("Type a code (the value stored on the feature).", "Warning")
+            self.dock._msg(tr("Type a code (the value stored on the feature)."), "Warning")
             return
         layer = self._layer()
         if layer is None:
-            self.dock._msg("This list has no table yet. Click Create missing tables.", "Warning")
+            self.dock._msg(tr("This list has no table yet. Click Create missing tables."), "Warning")
             return
         existing = L.read_rows(layer, name if kind == "domain" else "")
         if any(str(r.get("Code") or "").strip().upper() == code.upper() for r in existing):
-            self.dock._msg(f"{code} is already in this list.", "Warning")
+            self.dock._msg(tr('{0} is already in this list.').format(code), "Warning")
             return
         order = max([L._order(r) for r in existing] or [0]) + 10  # noqa: SLF001
         row = {"Code": code, "Label": label, "SortOrder": order, "Active": "Y"}
@@ -656,11 +652,10 @@ class LookupPage(QWidget):
     def _delete(self):
         item = self.values.currentItem()
         if item is None:
-            self.dock._msg("Select a value first.", "Info")
+            self.dock._msg(tr("Select a value first."), "Info")
             return
-        if QMessageBox.question(self, "Delete value",
-                                f"Remove {item.text(0)} from this list?\n\nFeatures that already use it keep "
-                                "the value. To only stop offering it, untick In list instead."
+        if QMessageBox.question(self, tr("Delete value"),
+                                tr('Remove {0} from this list?\n\nFeatures that already use it keep the value. To only stop offering it, untick In list instead.').format(item.text(0))
                                 ) != QMessageBox.StandardButton.Yes:
             return
         fid = item.data(0, ROLE_FID)
@@ -700,9 +695,9 @@ class LookupPage(QWidget):
             note = ""
             if target.kind == "gpkg" and not os.path.exists(target.path):
                 note = "\n\nYour layers are not in a GeoPackage, so a new GeoPackage will be made there."
-            if QMessageBox.question(self, "Create missing tables",
-                                    "Create these lookup tables?\n\n" + "\n".join(titles)
-                                    + f"\n\nIn: {where}{note}") != QMessageBox.StandardButton.Yes:
+            if QMessageBox.question(self, tr("Create missing tables"),
+                                    tr("Create these lookup tables?\n\n") + "\n".join(titles)
+                                    + tr('\n\nIn: {0}{1}').format(where, note)) != QMessageBox.StandardButton.Yes:
                 return
             made, _target = L.create_missing_lookups(pcfg, self._anchor(pcfg), missing)
             prj = QgsProject.instance()
@@ -722,8 +717,7 @@ class LookupPage(QWidget):
             self.report = L.apply_dropdowns(pcfg, self.dock.layer)
             self.load()
             wired = sum(1 for item in self.report if item["status"] == "wired")
-            self.dock._msg(f"{len(made)} lookup table(s) ready in {where}. {wired} field(s) now have a drop-down. "
-                           "Next: Load values from my data to fill the local lists.", "Success")
+            self.dock._msg(tr('{0} lookup table(s) ready in {1}. {2} field(s) now have a drop-down. Next: Load values from my data to fill the local lists.').format(len(made), where, wired), "Success")
         self.dock._guard(do)
 
     def fill_empty(self):
@@ -731,7 +725,7 @@ class LookupPage(QWidget):
             pcfg = load_project_config()
             L.sync_defaults(pcfg, self.dock.layer)
             if not any(L.list_defaults(pcfg).values()):
-                self.dock._msg("No list has a Default ticked yet. Tick Default on a value first.", "Info")
+                self.dock._msg(tr("No list has a Default ticked yet. Tick Default on a value first."), "Info")
                 return
             layers = L.feature_layers(pcfg, self.dock.layer)
             done = []
@@ -742,7 +736,7 @@ class LookupPage(QWidget):
                 fids = layer.selectedFeatureIds() or None
                 n = L.fill_empty_from_lookups(pcfg, role, layer, fids)
                 done.append(f"{n} {title}")
-            self.dock._msg("Filled empty fields from the defaults on " + " and ".join(done) + ".", "Success")
+            self.dock._msg(tr("Filled empty fields from the defaults on ") + " and ".join(done) + ".", "Success")
         self.dock._guard(do)
 
     def reconnect(self):
@@ -752,10 +746,10 @@ class LookupPage(QWidget):
             save_project_config(pcfg)
             kept = [item for item in self.report if item["status"] == "kept"]
             if kept and QMessageBox.question(
-                    self, "Reconnect drop-downs",
-                    f"{len(kept)} field(s) already have a different widget set up by hand:\n\n"
+                    self, tr("Reconnect drop-downs"),
+                    tr('{0} field(s) already have a different widget set up by hand:\n\n').format(len(kept))
                     + ", ".join(sorted({item['physical'] for item in kept}))
-                    + "\n\nReplace those with the NENA drop-downs too?") == QMessageBox.StandardButton.Yes:
+                    + tr("\n\nReplace those with the NENA drop-downs too?")) == QMessageBox.StandardButton.Yes:
                 self.report = L.apply_dropdowns(pcfg, self.dock.layer, force=True)
             self._fill_status()
             wired = sum(1 for item in self.report if item["status"] == "wired")
@@ -771,16 +765,16 @@ class LookupPage(QWidget):
             pcfg = load_project_config()
             domains = L.lookup_layer(pcfg, L.DOMAINS_KEY)
             if domains is None:
-                if QMessageBox.question(self, "Load values from my data",
-                                        "The domain-values table is not in the project yet. Create the "
-                                        "missing tables first?") == QMessageBox.StandardButton.Yes:
+                if QMessageBox.question(self, tr("Load values from my data"),
+                                        tr("The domain-values table is not in the project yet. Create the "
+                                        "missing tables first?")) == QMessageBox.StandardButton.Yes:
                     self.create_missing()
                 return
             found = L.collect_domain_values(pcfg, self.dock.layer)
             existing = L.read_rows(domains)
             dlg = LoadValuesDialog(self, found, existing)
             if dlg.total == 0:
-                self.dock._msg("Every value on your address points and centerlines is already in the lists.",
+                self.dock._msg(tr("Every value on your address points and centerlines is already in the lists."),
                                "Info")
                 return
             if not dlg.exec():
@@ -790,5 +784,5 @@ class LookupPage(QWidget):
                 rows.extend(L.new_domain_rows(name, values, existing + rows))
             added = L.add_rows(domains, rows)
             self.load()
-            self.dock._msg(f"{added} value(s) added to the lists.", "Success")
+            self.dock._msg(tr('{0} value(s) added to the lists.').format(added), "Success")
         self.dock._guard(do)

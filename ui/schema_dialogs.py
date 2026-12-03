@@ -16,6 +16,7 @@ from ..core.schema_pack import (ARCHIVE_COLUMNS, CREATABLE_LAYERS, SCHEMA_LAYERS
 from ..core.schema_writer import SchemaTarget
 from ..core.tables import db_connections
 from .widgets import NormalDialog, combo, hint, set_combo_data
+from ..i18n import tr
 
 TITLE = "NENA Addressing and RCL Tools"
 _DEFAULT_SCHEMA = {"postgres": "public", "mssql": "dbo"}
@@ -36,9 +37,9 @@ class CreateSchemaDialog(NormalDialog):
         super().__init__(parent)
         self._archive_only = bool(archive_only)
         self._open_existing = bool(open_existing)
-        self.setWindowTitle("Create version tables" if self._archive_only else "Create NENA schema")
+        self.setWindowTitle(tr("Create version tables") if self._archive_only else tr("Create NENA schema"))
         if self._open_existing:
-            self.setWindowTitle("Open existing NENA database")
+            self.setWindowTitle(tr("Open existing NENA database"))
         self._dir = last_dir or os.path.expanduser("~")
         self._result = None
         lay = QVBoxLayout(self)
@@ -65,28 +66,28 @@ class CreateSchemaDialog(NormalDialog):
             ("Database connection (PostgreSQL, SQL Server, Oracle, …)", "conn"),
         ])
         self.cb_kind.currentIndexChanged.connect(lambda *_: self._show_kind())
-        form.addRow("Source" if self._open_existing else "Destination", self.cb_kind)
+        form.addRow(tr("Source") if self._open_existing else tr("Destination"), self.cb_kind)
 
         self.ed_path = QLineEdit()
         self.ed_path.setPlaceholderText(r"C:\data\nena.gpkg")
-        browse = QPushButton("Browse…")
+        browse = QPushButton(tr("Browse…"))
         browse.clicked.connect(self._browse)
         self._file_row = QWidget()
         row = QHBoxLayout(self._file_row)
         row.setContentsMargins(0, 0, 0, 0)
         row.addWidget(self.ed_path, 1)
         row.addWidget(browse)
-        self.lbl_path = QLabel("File")
+        self.lbl_path = QLabel(tr("File"))
         form.addRow(self.lbl_path, self._file_row)
 
         self.cb_conn = combo([])
         self._load_connections()
         self.cb_conn.currentIndexChanged.connect(lambda *_: self._conn_changed())
         self.ed_schema = QLineEdit()
-        self.ed_schema.setPlaceholderText("public for PostgreSQL, dbo for SQL Server")
+        self.ed_schema.setPlaceholderText(tr("public for PostgreSQL, dbo for SQL Server"))
         self._conn_changed()
-        self.lbl_conn = QLabel("Connection")
-        self.lbl_dbschema = QLabel("Database schema")
+        self.lbl_conn = QLabel(tr("Connection"))
+        self.lbl_dbschema = QLabel(tr("Database schema"))
         form.addRow(self.lbl_conn, self.cb_conn)
         form.addRow(self.lbl_dbschema, self.ed_schema)
         lay.addLayout(form)
@@ -99,11 +100,11 @@ class CreateSchemaDialog(NormalDialog):
 
         form2 = QFormLayout()
         self.ed_prefix = QLineEdit()
-        self.ed_prefix.setPlaceholderText("optional, for example ng911")
+        self.ed_prefix.setPlaceholderText(tr("optional, for example ng911"))
         if self._open_existing:
-            self.ed_prefix.setPlaceholderText("automatic when unique; enter a prefix to choose one of several schemas")
+            self.ed_prefix.setPlaceholderText(tr("automatic when unique; enter a prefix to choose one of several schemas"))
         self.ed_prefix.textChanged.connect(lambda *_: self._refresh_names())
-        form2.addRow("Table prefix", self.ed_prefix)
+        form2.addRow(tr("Table prefix"), self.ed_prefix)
         self.crs_widget = QgsProjectionSelectionWidget(self)
         self.crs_widget.setCrs(crs)
         form2.addRow("CRS", self.crs_widget)
@@ -112,18 +113,18 @@ class CreateSchemaDialog(NormalDialog):
             self.crs_widget.hide()
         lay.addLayout(form2)
 
-        self.chk_replace = QCheckBox("Replace tables that already exist")
-        self.chk_replace.setToolTip("Overwrite tables that already have these names. "
-                                    "Other tables in the file or database stay as they are.")
+        self.chk_replace = QCheckBox(tr("Replace tables that already exist"))
+        self.chk_replace.setToolTip(tr("Overwrite tables that already have these names. "
+                                    "Other tables in the file or database stay as they are."))
         lay.addWidget(self.chk_replace)
 
         archive_names = ", ".join(name for name, *_rest in ARCHIVE_COLUMNS)
-        self.chk_archive = QCheckBox("Also create version tables")
-        self.chk_archive.setToolTip("Add one version table per checked layer. "
-                                    "The table name ends in _Versions.")
-        self.chk_watch = QCheckBox("Track changes in those tables")
-        self.chk_watch.setToolTip("After you save a centerline, street name, address, or driveway, "
-                                  "add a version of that feature. The version is saved immediately.")
+        self.chk_archive = QCheckBox(tr("Also create version tables"))
+        self.chk_archive.setToolTip(tr("Add one version table per checked layer. "
+                                    "The table name ends in _Versions."))
+        self.chk_watch = QCheckBox(tr("Track changes in those tables"))
+        self.chk_watch.setToolTip(tr("After you save a centerline, street name, address, or driveway, "
+                                  "add a version of that feature. The version is saved immediately."))
         self.lbl_archive = hint("Each row is one version of a feature: the feature as it was saved, the version "
                                 "number, and, for an update, the old and new values. Columns: " + archive_names + ".")
         if self._archive_only:
@@ -139,7 +140,7 @@ class CreateSchemaDialog(NormalDialog):
         lay.addWidget(self.chk_watch)
         lay.addWidget(self.lbl_archive)
 
-        box = QGroupBox("Layers")
+        box = QGroupBox(tr("Layers"))
         box_lay = QVBoxLayout(box)
         self._checks = []
         specs = [spec for spec in CREATABLE_LAYERS if spec.versioned] if self._archive_only else CREATABLE_LAYERS
@@ -177,7 +178,7 @@ class CreateSchemaDialog(NormalDialog):
         self.cb_conn.clear()
         conns = db_connections()
         if not conns:
-            self.cb_conn.addItem("No database connections configured", None)
+            self.cb_conn.addItem(tr("No database connections configured"), None)
             return
         for label, key, name in conns:
             self.cb_conn.addItem(label, (key, name))
@@ -194,7 +195,7 @@ class CreateSchemaDialog(NormalDialog):
     def _show_kind(self):
         kind = self.cb_kind.currentData()
         file_dest = kind in ("gpkg", "gdb")
-        self.lbl_path.setText("File Geodatabase" if kind == "gdb" else "GeoPackage")
+        self.lbl_path.setText(tr("File Geodatabase") if kind == "gdb" else tr("GeoPackage"))
         self._row(self.lbl_path, self._file_row, file_dest)
         database = kind == "conn"
         self._row(self.lbl_conn, self.cb_conn, database)
@@ -213,12 +214,12 @@ class CreateSchemaDialog(NormalDialog):
         start = self.ed_path.text().strip() or self._dir
         if kind == "gdb":
             folder = start if os.path.isdir(start) else os.path.dirname(start) or self._dir
-            path = QFileDialog.getExistingDirectory(self, "Folder for the File Geodatabase", folder)
+            path = QFileDialog.getExistingDirectory(self, tr("Folder for the File Geodatabase"), folder)
             if not path:
                 return
             if not path.lower().endswith(".gdb"):
                 if self._open_existing:
-                    QMessageBox.warning(self, TITLE, "Select the existing folder ending in .gdb.")
+                    QMessageBox.warning(self, TITLE, tr("Select the existing folder ending in .gdb."))
                     return
                 path = os.path.join(path, "nena.gdb")
             self.ed_path.setText(path)
@@ -251,17 +252,17 @@ class CreateSchemaDialog(NormalDialog):
     def accept(self):
         keys = [spec.key for cb, spec in self._checks if cb.isChecked()]
         if not keys:
-            QMessageBox.warning(self, TITLE, "Choose at least one layer.")
+            QMessageBox.warning(self, TITLE, tr("Choose at least one layer."))
             return
         kind = self.cb_kind.currentData()
         spatial = any(spec.wkb != "None" for cb, spec in self._checks if cb.isChecked() and spec.key in keys)
         if spatial and not self._open_existing and not self.crs_widget.crs().isValid():
-            QMessageBox.warning(self, TITLE, "Choose a coordinate reference system.")
+            QMessageBox.warning(self, TITLE, tr("Choose a coordinate reference system."))
             return
         if kind == "conn":
             data = self.cb_conn.currentData()
             if not data:
-                QMessageBox.warning(self, TITLE, "Add the database in QGIS Data Source Manager, then try again.")
+                QMessageBox.warning(self, TITLE, tr("Add the database in QGIS Data Source Manager, then try again."))
                 return
             provider, name = data
             target = SchemaTarget("conn", provider=provider, connection=name,
@@ -269,7 +270,7 @@ class CreateSchemaDialog(NormalDialog):
                                   replace=self.chk_replace.isChecked())
         else:
             if not self.ed_path.text().strip():
-                QMessageBox.warning(self, TITLE, "Choose a file for the schema.")
+                QMessageBox.warning(self, TITLE, tr("Choose a file for the schema."))
                 return
             target = SchemaTarget(kind, path=self.ed_path.text().strip(), prefix=self.ed_prefix.text(),
                                   replace=self.chk_replace.isChecked())
@@ -291,11 +292,11 @@ class CreateSchemaDialog(NormalDialog):
 class _FieldMapDialog(NormalDialog):
     def __init__(self, parent, title, dest_names, source_names, current):
         super().__init__(parent)
-        self.setWindowTitle(f"Fields — {title}")
+        self.setWindowTitle(tr('Fields — {0}').format(title))
         lay = QVBoxLayout(self)
         lay.addWidget(hint("Each destination field can take one source field. Blank leaves the destination empty."))
         self.table = QTableWidget(len(dest_names), 2)
-        self.table.setHorizontalHeaderLabels(["Destination", "Source"])
+        self.table.setHorizontalHeaderLabels([tr("Destination"), tr("Source")])
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         self.table.verticalHeader().setVisible(False)
@@ -339,9 +340,9 @@ class _LayerRow(QGroupBox):
             self.cb_src.addItem(_layer_label(lyr), lyr.id())
         if dest is not None:
             set_combo_data(self.cb_dest, dest.id())
-        self.lbl = QLabel("Choose a source to see the field match.")
+        self.lbl = QLabel(tr("Choose a source to see the field match."))
         self.lbl.setWordWrap(True)
-        self.btn = QPushButton("Fields…")
+        self.btn = QPushButton(tr("Fields…"))
         self.btn.setEnabled(False)
         self.btn.clicked.connect(self._edit)
         extra = QWidget()
@@ -349,8 +350,8 @@ class _LayerRow(QGroupBox):
         row.setContentsMargins(0, 0, 0, 0)
         row.addWidget(self.lbl, 1)
         row.addWidget(self.btn)
-        form.addRow("Destination", self.cb_dest)
-        form.addRow("Source", self.cb_src)
+        form.addRow(tr("Destination"), self.cb_dest)
+        form.addRow(tr("Source"), self.cb_src)
         form.addRow(extra)
         self.cb_dest.currentIndexChanged.connect(lambda *_: self._changed())
         self.cb_src.currentIndexChanged.connect(lambda *_: self._changed())
@@ -378,7 +379,7 @@ class _LayerRow(QGroupBox):
     def _refresh(self):
         dest, src = self.dest_layer(), self.source_layer()
         if dest is None or src is None:
-            self.lbl.setText("Choose a source to see the field match.")
+            self.lbl.setText(tr("Choose a source to see the field match."))
             self.btn.setEnabled(False)
             return
         mapped = self.field_map()
@@ -412,7 +413,7 @@ class ImportDialog(NormalDialog):
 
     def __init__(self, parent, roles, rcl_template, addr_template):
         super().__init__(parent)
-        self.setWindowTitle("Import into NENA schema")
+        self.setWindowTitle(tr("Import into NENA schema"))
         lay = QVBoxLayout(self)
         lay.addWidget(hint("Copies features into the schema layers and saves them immediately. "
                            "Roads, street names, address points, and driveways can each come from a layer "
@@ -438,11 +439,11 @@ class ImportDialog(NormalDialog):
         from ..core.project_config import load_project_config, resolve_layer
         configured = {z.kind: resolve_layer(z.layer_id, z.layer_source)
                       for z in Z.load_zones(load_project_config().zones.layers)}
-        self.zone_box = QGroupBox("Also import zone layers (optional)")
+        self.zone_box = QGroupBox(tr("Also import zone layers (optional)"))
         self.zone_box.setCheckable(True)
         self.zone_box.setChecked(False)
-        self.zone_box.setToolTip("Copy boundary polygons into NENA zone tables. Not needed when the zone "
-                                 "layers stay in their own database: list those under Settings, Zones.")
+        self.zone_box.setToolTip(tr("Copy boundary polygons into NENA zone tables. Not needed when the zone "
+                                 "layers stay in their own database: list those under Settings, Zones."))
         zone_lay = QVBoxLayout(self.zone_box)
         zone_body = QWidget()
         zone_rows = QVBoxLayout(zone_body)
@@ -459,15 +460,15 @@ class ImportDialog(NormalDialog):
         body_lay.addStretch(1)
         scroll.setWidget(body)
         lay.addWidget(scroll, 1)
-        self.chk_selected = QCheckBox("Import selected features only")
-        self.chk_selected.setToolTip("Each source uses its own selection. A source with nothing selected is reported and skipped.")
+        self.chk_selected = QCheckBox(tr("Import selected features only"))
+        self.chk_selected.setToolTip(tr("Each source uses its own selection. A source with nothing selected is reported and skipped."))
         lay.addWidget(self.chk_selected)
-        self.chk_access = QCheckBox("Create access points for the imported addresses")
+        self.chk_access = QCheckBox(tr("Create access points for the imported addresses"))
         self.chk_access.setChecked(True)
-        self.chk_access.setToolTip("Routing needs an access point for every address. After the import, each "
+        self.chk_access.setToolTip(tr("Routing needs an access point for every address. After the import, each "
                                    "address with no access point gets one 10 feet off the road, placed from "
                                    "its driveway, its Access_X / Access_Y, or the nearest road, and linked by "
-                                   "AccessPointID. Needs an access point layer (Create schema makes one).")
+                                   "AccessPointID. Needs an access point layer (Create schema makes one)."))
         lay.addWidget(self.chk_access)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         buttons.button(QDialogButtonBox.StandardButton.Ok).setText("Import")
@@ -478,7 +479,7 @@ class ImportDialog(NormalDialog):
 
     def accept(self):
         if not self.jobs():
-            QMessageBox.warning(self, TITLE, "Choose a source and a destination for at least one layer.")
+            QMessageBox.warning(self, TITLE, tr("Choose a source and a destination for at least one layer."))
             return
         super().accept()
 
@@ -539,14 +540,14 @@ class UpdateSchemaDialog(NormalDialog):
         super().__init__(parent)
         from qgis.PyQt.QtWidgets import QTreeWidget, QTreeWidgetItem
         self.setObjectName("NenaUpdateSchemaDialog")
-        self.setWindowTitle("Update schema")
+        self.setWindowTitle(tr("Update schema"))
         self.plan = plan
         lay = QVBoxLayout(self)
         lay.addWidget(hint("Fields and tables the plugin uses that your project's tables do not have yet. "
                            "Only what is ticked is added. Nothing is removed, renamed, or replaced, and "
                            "the data in your tables stays as it is. Make a copy of the data first if you can."))
         self.tree = QTreeWidget()
-        self.tree.setHeaderLabels(["Add", "Type", "Note"])
+        self.tree.setHeaderLabels([tr("Add"), tr("Type"), tr("Note")])
         self.tree.setRootIsDecorated(True)
         self._items = []
         flags = Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsUserCheckable
@@ -569,11 +570,11 @@ class UpdateSchemaDialog(NormalDialog):
             parent.setExpanded(any(item.checked for item in table.fields))
         if plan.missing:
             where = plan.container or "(no file)"
-            parent = QTreeWidgetItem(["New tables", "", f"in {where}" if plan.container else ""])
+            parent = QTreeWidgetItem([tr("New tables"), "", tr('in {0}').format(where) if plan.container else ""])
             parent.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsAutoTristate | Qt.ItemFlag.ItemIsUserCheckable)
             self.tree.addTopLevelItem(parent)
             for item in plan.missing:
-                child = QTreeWidgetItem([item.title, "table", item.note])
+                child = QTreeWidgetItem([item.title, tr("table"), item.note])
                 child.setFlags(flags if item.can_create else Qt.ItemFlag.ItemIsEnabled)
                 child.setCheckState(0, Qt.CheckState.Checked if item.checked else Qt.CheckState.Unchecked)
                 parent.addChild(child)
@@ -597,6 +598,6 @@ class UpdateSchemaDialog(NormalDialog):
             item.checked = child.checkState(0) == Qt.CheckState.Checked and \
                 bool(child.flags() & Qt.ItemFlag.ItemIsUserCheckable)
         if not any(item.checked for _child, item in self._items):
-            QMessageBox.information(self, "Update schema", "Nothing is ticked.")
+            QMessageBox.information(self, tr("Update schema"), tr("Nothing is ticked."))
             return
         super().accept()

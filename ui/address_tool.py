@@ -40,6 +40,7 @@ from ..core.project_tables import ensure_extra_layers
 from ..core.streets import names as N
 from ..core.styles import style_landmark
 from .address_dialogs import AddressDialog, LandmarkDialog
+from ..i18n import tr
 
 
 def _band_vertices(band):
@@ -146,7 +147,7 @@ class _AccessTool(QgsMapTool):
     def _take_access(self, pt, spur=False):
         cand = self._access_candidate(pt)
         if cand is None:
-            self.notify("Info", "Click on a centerline, or on a driveway, where access meets the road.")
+            self.notify("Info", tr("Click on a centerline, or on a driveway, where access meets the road."))
             return False
         self.segment_fid, access, self.parent_dw = cand
         # An address records the road access. A driveway spur starts on the driveway that was clicked.
@@ -258,8 +259,8 @@ class AddressTool(_AccessTool):
         if dlg.exec():
             v = dlg.values()
             if (v.get("landmark") or "").strip() and not v["number"]:
-                self.notify("Info", "A landmark with no house number is stored in the landmark table. "
-                                    "Click Landmark, then the road, then the site.")
+                self.notify("Info", tr("A landmark with no house number is stored in the landmark table. "
+                                    "Click Landmark, then the road, then the site."))
                 self._reset()
                 return
             try:
@@ -276,7 +277,7 @@ class AddressTool(_AccessTool):
                     what = f"milepost {v['milepost']}"
                 if not what:
                     what = f"{v['number']}{v['suffix']}"
-                self.notify("Success", f"Address {what} {plan.full_name} created."
+                self.notify("Success", tr('Address {0} {1} created.').format(what, plan.full_name)
                             + self._access_note(ids))
                 self._nguid_note(ids)
                 self.ctx.addr.triggerRepaint()
@@ -290,9 +291,9 @@ class AddressTool(_AccessTool):
         """Say (once per tool) why a new address point has no Site_NGUID."""
         if ids.get("no_site_nguid") and not getattr(self, "_told_no_nguid", False):
             self._told_no_nguid = True
-            self.notify("Warning", "The new address point has no Site_NGUID: enter your agency identifier "
+            self.notify("Warning", tr("The new address point has no Site_NGUID: enter your agency identifier "
                                    "(e.g. columbiacountyfla.com) in Settings › Editing › NGUID, then "
-                                   "'Fill empty – all' there fills the ones left empty.")
+                                   "'Fill empty – all' there fills the ones left empty."))
 
     def _access_note(self, ids):
         if ids.get("access_created"):
@@ -369,7 +370,7 @@ class DrawDrivewayTool(_AccessTool):
 
     def _finish(self, end):
         if self.ctx.dw is None:
-            self.notify("Warning", "Choose a driveway layer in the Addresses window first.")
+            self.notify("Warning", tr("Choose a driveway layer in the Addresses window first."))
             self._reset()
             return
         try:
@@ -379,7 +380,7 @@ class DrawDrivewayTool(_AccessTool):
             self.notify("Warning", str(exc))
             self._reset()
             return
-        self.notify("Success", "Driveway created. Place an address on it to link them.")
+        self.notify("Success", tr("Driveway created. Place an address on it to link them."))
         self.ctx.dw.triggerRepaint()
         if self.on_created:
             self.on_created(fid)
@@ -395,7 +396,7 @@ class UnitsPanel(Surface):
         flags = Qt.WindowType.Window | Qt.WindowType.WindowCloseButtonHint
         super().__init__(parent, flags)
         self.setObjectName("NenaPlaceUnitsWindow")
-        self.setWindowTitle("Place units")
+        self.setWindowTitle(tr("Place units"))
         self.setAttribute(Qt.WidgetAttribute.WA_QuitOnClose, False)
         self.index = 0
         self.house_touched = False
@@ -404,49 +405,49 @@ class UnitsPanel(Surface):
         lay.setContentsMargins(8, 8, 8, 8)
         form = QFormLayout()
         self.cb_type = QComboBox()
-        self.cb_type.setToolTip("Unit type from the Unit Type list. The address stores the code.")
-        form.addRow("Unit type", self.cb_type)
+        self.cb_type.setToolTip(tr("Unit type from the Unit Type list. The address stores the code."))
+        form.addRow(tr("Unit type"), self.cb_type)
         self.sp_base = QSpinBox()
         self.sp_base.setRange(0, 9999999)
-        self.sp_base.setSpecialValueText("click the road")
-        self.sp_base.setToolTip("House number from the road click. Every unit under this roof keeps it. "
-                                "Change it here if this roof needs a different number.")
+        self.sp_base.setSpecialValueText(tr("click the road"))
+        self.sp_base.setToolTip(tr("House number from the road click. Every unit under this roof keeps it. "
+                                "Change it here if this roof needs a different number."))
         self.sp_base.valueChanged.connect(self._base_edited)
-        form.addRow("House number", self.sp_base)
+        form.addRow(tr("House number"), self.sp_base)
         self.cb_scheme = QComboBox()
         self.cb_scheme.addItem("1, 2, 3", "unit")
         self.cb_scheme.addItem("101, 102, 103", "unit101")
         self.cb_scheme.addItem("A, B, C", "alpha")
         self.cb_scheme.addItem("1A, 1B, 1C", "pair")
         self.cb_scheme.addItem("101A, 101B, 101C", "letter")
-        self.cb_scheme.addItem("Building + unit", "building")
+        self.cb_scheme.addItem(tr("Building + unit"), "building")
         self.cb_scheme.currentIndexChanged.connect(self._scheme)
-        form.addRow("Unit numbers", self.cb_scheme)
+        form.addRow(tr("Unit numbers"), self.cb_scheme)
         self.ed_building = QLineEdit()
         self.ed_building.setPlaceholderText("1")
-        self.ed_building.setToolTip("Building id stored on every unit in this session. The unit number still changes.")
+        self.ed_building.setToolTip(tr("Building id stored on every unit in this session. The unit number still changes."))
         self.ed_building.textChanged.connect(self._refresh)
-        self.lbl_building = QLabel("Building")
+        self.lbl_building = QLabel(tr("Building"))
         form.addRow(self.lbl_building, self.ed_building)
         self.ed_prefix = QLineEdit()
-        self.ed_prefix.setPlaceholderText("Unit ")
-        self.ed_prefix.setToolTip("Text before the unit number. Leave it empty for 1, 2, 3. Type Unit and a space for Unit 1.")
+        self.ed_prefix.setPlaceholderText(tr("Unit "))
+        self.ed_prefix.setToolTip(tr("Text before the unit number. Leave it empty for 1, 2, 3. Type Unit and a space for Unit 1."))
         self.ed_prefix.textChanged.connect(self._refresh)
-        self.lbl_prefix = QLabel("Unit prefix")
+        self.lbl_prefix = QLabel(tr("Unit prefix"))
         form.addRow(self.lbl_prefix, self.ed_prefix)
         self.sp_start = QSpinBox()
         self.sp_start.setRange(1, 9999)
         self.sp_start.setValue(1)
-        self.sp_start.setToolTip("First unit number, or the first letter (1 = A). 101, 102, 103 starts at 101. "
-                                 "The house number does not change.")
+        self.sp_start.setToolTip(tr("First unit number, or the first letter (1 = A). 101, 102, 103 starts at 101. "
+                                 "The house number does not change."))
         self.sp_start.valueChanged.connect(self._refresh)
-        form.addRow("Start at", self.sp_start)
+        form.addRow(tr("Start at"), self.sp_start)
         lay.addLayout(form)
         self.lbl_next = QLabel()
         self.lbl_next.setWordWrap(True)
         lay.addWidget(self.lbl_next)
-        self.chk_dw = QCheckBox("Straight driveway for each unit")
-        self.chk_dw.setToolTip("Off by default. Units under one roof share the access point.")
+        self.chk_dw = QCheckBox(tr("Straight driveway for each unit"))
+        self.chk_dw.setToolTip(tr("Off by default. Units under one roof share the access point."))
         lay.addWidget(self.chk_dw)
         self._scheme()
         self.resize(340, 260)
@@ -467,14 +468,14 @@ class UnitsPanel(Surface):
         """Before the first unit: show both possible house numbers in the empty box."""
         bits = [f"L {left}" if left else "", f"R {right}" if right else ""]
         text = " / ".join(b for b in bits if b)
-        self.sp_base.setSpecialValueText(f"{text} – click a unit" if text else "click the road")
+        self.sp_base.setSpecialValueText(tr('{0} – click a unit').format(text) if text else tr("click the road"))
         self.house_touched = False
         self.set_base(0)
 
     def begin(self, canvas, create_driveway, driveway_available, unit_types=()):
         self.index = 0
         self.house_touched = False
-        self.sp_base.setSpecialValueText("click the road")
+        self.sp_base.setSpecialValueText(tr("click the road"))
         self.set_unit_types(unit_types)
         self.set_base(0)
         self.chk_dw.setChecked(bool(create_driveway) and driveway_available)
@@ -560,7 +561,7 @@ class UnitsPanel(Surface):
 
     def _refresh(self, *_args):
         v = self.values()
-        self.lbl_next.setText(f"Next: {v['shown']}    Placed: {self.index}")
+        self.lbl_next.setText(tr('Next: {0}    Placed: {1}').format(v['shown'], self.index))
 
     def keyPressEvent(self, event):  # noqa: N802
         if event.key() == Qt.Key.Key_Escape:
@@ -635,15 +636,14 @@ class PlaceUnitsTool(_AccessTool):
         try:
             numbers = E.house_numbers_by_side(self.ctx, self.segment_fid, self.points[0], self.parent_dw)
         except ConfigError as exc:
-            self.notify("Warning", f"{exc} Type the house number in the Place units window.")
+            self.notify("Warning", tr('{0} Type the house number in the Place units window.').format(exc))
             return
         self._side_numbers = numbers
         self.panel.set_side_numbers(numbers.get("L"), numbers.get("R"))
         left, right = numbers.get("L"), numbers.get("R")
         shown = " and ".join(t for t in (f"{left} on the left" if left else "",
                                           f"{right} on the right" if right else "") if t)
-        self.notify("Info", f"House number here: {shown or 'none'}. Click the first unit. "
-                            "Its side of the road picks the house number, and every unit keeps it.")
+        self.notify("Info", tr('House number here: {0}. Click the first unit. Its side of the road picks the house number, and every unit keeps it.').format(shown or 'none'))
 
     def _place(self, rooftop):
         access = self.points[0]
@@ -660,19 +660,16 @@ class PlaceUnitsTool(_AccessTool):
                 number = int(plan.result.number)
             if number:
                 if self._base_side and self.panel.index:
-                    self.notify("Warning", f"This unit is across the road from the last one, so it takes the "
-                                           f"{side_name}-side house number {number}.")
+                    self.notify("Warning", tr('This unit is across the road from the last one, so it takes the {0}-side house number {1}.').format(side_name, number))
                 self.panel.set_base(number)
                 self._base_side = plan.side
         v = self.panel.values()
         if v["base"] > 0 and not E.parity_matches(v["base"], plan.parity):
             want = "odd" if plan.parity == "O" else "even"
-            self.notify("Warning", f"House number {v['base']} is not {want}, but this unit is on the {side_name} "
-                                   f"side of the road, which takes {want} numbers. Check the number in the "
-                                   "Place units window.")
+            self.notify("Warning", tr('House number {0} is not {1}, but this unit is on the {2} side of the road, which takes {3} numbers. Check the number in the Place units window.').format(v['base'], want, side_name, want))
         base = v["base"]
         if base <= 0:
-            self.notify("Warning", "Type the house number in the Place units window, then click the unit again.")
+            self.notify("Warning", tr("Type the house number in the Place units window, then click the unit again."))
             return
         number, suffix, unit = next_unit(v["scheme"], v["index"], base, v["prefix"], v["start"])
         try:
@@ -685,7 +682,7 @@ class PlaceUnitsTool(_AccessTool):
         if v["building"]:
             label = f"{v['building']} / {label}"
         self.panel.note_placed()
-        self.notify("Success", f"Address {label} {plan.full_name} created.")
+        self.notify("Success", tr('Address {0} {1} created.').format(label, plan.full_name))
         self._nguid_note(ids)
         self.ctx.addr.triggerRepaint()
         if self.on_created:
@@ -742,8 +739,7 @@ class LandmarkTool(AddressTool):
             side = "left" if plan.side == "L" else "right"
             layer.triggerRepaint()
             linked = " Linked to the address." if site_nguid else ""
-            self.notify("Success", f"Landmark {name} ({kind}) on {plan.full_name}, {side} side. "
-                                   f"No address point was written.{linked}")
+            self.notify("Success", tr('Landmark {0} ({1}) on {2}, {3} side. No address point was written.{4}').format(name, kind, plan.full_name, side, linked))
         self._reset()
 
 
@@ -800,7 +796,7 @@ class PreviewTool(_AccessTool):
         pt = self._layer_pt(event)
         cand = self._access_candidate(pt)
         if cand is None:
-            self.notify("Info", "Click a road.")
+            self.notify("Info", tr("Click a road."))
             return
         self._preview(cand[0], cand[1])
 
@@ -814,7 +810,7 @@ class PreviewTool(_AccessTool):
     def _preview(self, segment_fid, access):
         feat = next(self.ctx.rcl.getFeatures(QgsFeatureRequest().setFilterFid(segment_fid)), None)
         if feat is None:
-            self.notify("Warning", "Centerline not found.")
+            self.notify("Warning", tr("Centerline not found."))
             return
         try:
             numbers = E.house_numbers_by_side(self.ctx, segment_fid, access)

@@ -9,6 +9,7 @@ from ..core.finder import match_addresses, match_crossings, match_miles, parse_q
 from ..core.geometry_utils import metres_to_layer_units
 from ..core.streets import names as N
 from .widgets import NormalDialog, hint
+from ..i18n import tr
 
 _NAME_PARTS = ("St_PreMod", "St_PreDir", "St_PreTyp", "St_PreSep", "St_Name", "St_PosTyp", "St_PosDir", "St_PosMod")
 
@@ -21,16 +22,16 @@ class FindDialog(NormalDialog):
         self.address = address
         self.mile = mile
         self.notify = notify
-        self.setWindowTitle("Find")
+        self.setWindowTitle(tr("Find"))
         lay = QVBoxLayout(self)
         lay.addWidget(hint("123 Main St, Main and 1st, or mile 14, SR 47"))
         row = QHBoxLayout()
         self.ed = QLineEdit()
-        self.ed.setPlaceholderText("123 Main St")
+        self.ed.setPlaceholderText(tr("123 Main St"))
         self.ed.returnPressed.connect(self._find)
         row.addWidget(self.ed, 1)
         buttons = QDialogButtonBox()
-        go = buttons.addButton("Find", QDialogButtonBox.ButtonRole.AcceptRole)
+        go = buttons.addButton(tr("Find"), QDialogButtonBox.ButtonRole.AcceptRole)
         go.clicked.connect(self._find)
         buttons.rejected.connect(self.reject)
         buttons.addButton(QDialogButtonBox.StandardButton.Close)
@@ -40,8 +41,8 @@ class FindDialog(NormalDialog):
     def _find(self):
         parsed = parse_query(self.ed.text())
         if parsed is None:
-            self.notify("Info", "Type a house number and street, two streets (Main and 1st), "
-                                "or a milepost (mile 14, SR 47).")
+            self.notify("Info", tr("Type a house number and street, two streets (Main and 1st), "
+                                "or a milepost (mile 14, SR 47)."))
             return
         kind = parsed["kind"]
         if kind == "address":
@@ -55,7 +56,7 @@ class FindDialog(NormalDialog):
         rows = []
         layer = self.address
         if layer is None:
-            self.notify("Warning", "Choose the address layer in the Addresses window first.")
+            self.notify("Warning", tr("Choose the address layer in the Addresses window first."))
             return
         for feat in layer.getFeatures():
             if not feat.hasGeometry():
@@ -70,7 +71,7 @@ class FindDialog(NormalDialog):
             rows.append((feat.id(), number, _text(feat, layer, "AddNum_Suf"), name, point))
         hits = match_addresses(rows, parsed["number"], parsed["street"], parsed["suffix"])
         if not hits:
-            self.notify("Info", f"No address matched {self.ed.text().strip()}.")
+            self.notify("Info", tr('No address matched {0}.').format(self.ed.text().strip()))
             return
         fid, _number, _suffix, name, point = hits[0]
         layer.selectByIds([fid])
@@ -81,7 +82,7 @@ class FindDialog(NormalDialog):
     def _crossing(self, parsed):
         layer = self.centerline
         if layer is None:
-            self.notify("Warning", "Choose the centerline layer in a NENA window first.")
+            self.notify("Warning", tr("Choose the centerline layer in a NENA window first."))
             return
         roads = []
         for feat in layer.getFeatures():
@@ -90,18 +91,18 @@ class FindDialog(NormalDialog):
             roads.append((feat.id(), _text(feat, layer, "FullName") or _joined(feat, layer), feat.geometry()))
         hits = match_crossings(roads, parsed["a"], parsed["b"])
         if not hits:
-            self.notify("Info", f"No crossing of {parsed['a']} and {parsed['b']}.")
+            self.notify("Info", tr('No crossing of {0} and {1}.').format(parsed['a'], parsed['b']))
             return
         fid_a, fid_b, point = hits[0]
         layer.selectByIds([fid_a, fid_b])
         _zoom(self.iface, layer, point)
         extra = f" {len(hits)} crossings; showing the first." if len(hits) > 1 else ""
-        self.notify("Success", f"{parsed['a']} and {parsed['b']}.{extra}")
+        self.notify("Success", tr('{0} and {1}.{2}').format(parsed['a'], parsed['b'], extra))
 
     def _mile(self, parsed):
         layer = self.mile
         if layer is None:
-            self.notify("Warning", "Add mile markers first. Click Miles, then a road.")
+            self.notify("Warning", tr("Add mile markers first. Click Miles, then a road."))
             return
         rows = []
         for feat in layer.getFeatures():
@@ -114,13 +115,13 @@ class FindDialog(NormalDialog):
             rows.append((feat.id(), mile, _text(feat, layer, "Route"), point))
         hits, exact = match_miles([(row[0], row[1], row[2]) for row in rows], parsed["mile"], parsed["route"])
         if not hits:
-            self.notify("Info", f"No mile marker matched {self.ed.text().strip()}.")
+            self.notify("Info", tr('No mile marker matched {0}.').format(self.ed.text().strip()))
             return
         chosen = next(row for row in rows if row[0] == hits[0][0])
         layer.selectByIds([chosen[0]])
         _zoom(self.iface, layer, chosen[3])
         note = "" if exact else f" Mile {chosen[1]:g} is the nearest marker."
-        self.notify("Success", f"Mile {chosen[1]:g} on {chosen[2]}.{note}")
+        self.notify("Success", tr('Mile {0:g} on {1}.{2}').format(chosen[1], chosen[2], note))
 
 
 def _text(feat, layer, name) -> str:

@@ -26,6 +26,7 @@ from ..core.rules import ERROR, INFO, WARNING
 from ..core.streets.service import StreetService
 from ..core import template as T
 from .widgets import PARITY_ITEMS, BoundedTable, FittingScroll, combo, hint, page_into, set_combo_data
+from ..i18n import tr
 
 SEV_COLORS = {ERROR: QColor(231, 76, 60, 60), WARNING: QColor(243, 156, 18, 60), INFO: QColor(52, 152, 219, 40)}
 
@@ -86,40 +87,40 @@ class AddressesTab(QWidget):
         lay.addLayout(row)
 
         # -- layers --------------------------------------------------------
-        g = QGroupBox("Layers")
+        g = QGroupBox(tr("Layers"))
         f = QFormLayout(g)
         self.cb_addr = QgsMapLayerComboBox()
         self.cb_addr.setFilters(point_layer_filter())
         self.cb_addr.setAllowEmptyLayer(True)
-        f.addRow("Address points", self._with_create(self.cb_addr, "address"))
+        f.addRow(tr("Address points"), self._with_create(self.cb_addr, "address"))
         self.cb_dw = QgsMapLayerComboBox()
         self.cb_dw.setFilters(_LINE)
         self.cb_dw.setAllowEmptyLayer(True)
-        f.addRow("Driveways", self._with_create(self.cb_dw, "driveway"))
+        f.addRow(tr("Driveways"), self._with_create(self.cb_dw, "driveway"))
         self.cb_access = QgsMapLayerComboBox()
         self.cb_access.setFilters(point_layer_filter())
         self.cb_access.setAllowEmptyLayer(True)
-        f.addRow("Access points", self.cb_access)
+        f.addRow(tr("Access points"), self.cb_access)
         row = QHBoxLayout()
         self.lbl_tpl = QLabel()
         row.addWidget(self.lbl_tpl, 1)
-        b = QPushButton("Template ▾")
+        b = QPushButton(tr("Template ▾"))
         m = QMenu(b)
-        a = m.addAction("Load a state template (GeoPackage, shapefile, JSON, CSV)…")
+        a = m.addAction(tr("Load a state template (GeoPackage, shapefile, JSON, CSV)…"))
         a.triggered.connect(lambda *_: self.load_template())
-        a = m.addAction("Use the built-in NENA schema")
+        a = m.addAction(tr("Use the built-in NENA schema"))
         a.triggered.connect(lambda *_: self.reset_template())
         b.setMenu(m)
         row.addWidget(b)
-        f.addRow("Address schema", row)
+        f.addRow(tr("Address schema"), row)
         self.layers_group = g                       # shown on Settings, Layers
 
         # -- numbering -----------------------------------------------------
-        g = QGroupBox("Numbering")
+        g = QGroupBox(tr("Numbering"))
         f = QFormLayout(g)
         self.cb_method = combo(METHODS)
         self.cb_method.currentIndexChanged.connect(lambda *_: self._vis())
-        f.addRow("Method", self.cb_method)
+        f.addRow(tr("Method"), self.cb_method)
         row = QHBoxLayout()
         self.sp_dist = QDoubleSpinBox()
         self.sp_dist.setDecimals(3)
@@ -127,51 +128,51 @@ class AddressesTab(QWidget):
         self.cb_units = combo(UNITS)
         row.addWidget(self.sp_dist, 1)
         row.addWidget(self.cb_units)
-        self.lbl_dist = QLabel("Distance per number")
+        self.lbl_dist = QLabel(tr("Distance per number"))
         f.addRow(self.lbl_dist, row)
         self.sp_start = QSpinBox()
         self.sp_start.setRange(0, 9999999)
-        f.addRow("Number at the road start", self.sp_start)
+        f.addRow(tr("Number at the road start"), self.sp_start)
         row = QHBoxLayout()
         self.sp_front = QDoubleSpinBox()
         self.sp_front.setRange(0.1, 100000)
         self.sp_step = QSpinBox()
         self.sp_step.setRange(1, 1000)
         row.addWidget(self.sp_front, 1)
-        row.addWidget(QLabel("numbers per lot"))
+        row.addWidget(QLabel(tr("numbers per lot")))
         row.addWidget(self.sp_step)
-        self.lbl_front = QLabel("Frontage interval")
+        self.lbl_front = QLabel(tr("Frontage interval"))
         f.addRow(self.lbl_front, row)
         self.cb_round = combo([("Nearest", "nearest"), ("Round down", "down")])
-        f.addRow("Rounding", self.cb_round)
+        f.addRow(tr("Rounding"), self.cb_round)
         row = QHBoxLayout()
         self.cb_left = combo(PARITY_ITEMS[:3])
         self.cb_right = combo(PARITY_ITEMS[:3])
-        row.addWidget(QLabel("Left"))
+        row.addWidget(QLabel(tr("Left")))
         row.addWidget(self.cb_left)
-        row.addWidget(QLabel("Right"))
+        row.addWidget(QLabel(tr("Right")))
         row.addWidget(self.cb_right)
-        f.addRow("Parity", row)
-        self.chk_segpar = QCheckBox("Use the centerline's own Parity_L / Parity_R first (off: the parity above always wins)")
-        self.chk_order = QCheckBox("Keep numbers increasing between neighbouring addresses")
+        f.addRow(tr("Parity"), row)
+        self.chk_segpar = QCheckBox(tr("Use the centerline's own Parity_L / Parity_R first (off: the parity above always wins)"))
+        self.chk_order = QCheckBox(tr("Keep numbers increasing between neighbouring addresses"))
         self.cb_coll = combo([("Use the next free number", "next"), ("Add a suffix (101A)", "suffix"),
                               ("Ask each time", "ask")])
         f.addRow(self.chk_segpar)
         f.addRow(self.chk_order)
-        f.addRow("Number taken", self.cb_coll)
+        f.addRow(tr("Number taken"), self.cb_coll)
         self.numbering_group = g
 
-        g = QGroupBox("Overrides per community")
+        g = QGroupBox(tr("Overrides per community"))
         v = QVBoxLayout(g)
         row = QHBoxLayout()
-        row.addWidget(QLabel("Keyed by"))
+        row.addWidget(QLabel(tr("Keyed by")))
         self.cb_okey = combo([(k, k) for k in ("MSAGComm", "ESN", "PostCode", "IncMuni", "County")])
         row.addWidget(self.cb_okey)
         row.addStretch(1)
         v.addLayout(row)
         self.tbl_over = BoundedTable(0, 5, min_height=90, max_height=180)
-        self.tbl_over.setHorizontalHeaderLabels(["Community value", "Method", "Distance/number", "Units",
-                                                 "Start number"])
+        self.tbl_over.setHorizontalHeaderLabels([tr("Community value"), tr("Method"), tr("Distance/number"), tr("Units"),
+                                                 tr("Start number")])
         self.tbl_over.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         v.addWidget(self.tbl_over)
         row = QHBoxLayout()
@@ -183,44 +184,44 @@ class AddressesTab(QWidget):
         v.addLayout(row)
         self.overrides_group = g
 
-        g = QGroupBox("New addresses")
+        g = QGroupBox(tr("New addresses"))
         f = QFormLayout(g)
         self.cb_place = combo([(p, p) for p in PLACEMENT_VALUES])
-        f.addRow("Placement", self.cb_place)
+        f.addRow(tr("Placement"), self.cb_place)
         f.addRow(hint("Status, type and placement start on the value ticked <b>Default</b> in "
                       "<b>Lookup tables</b>. A value ticked there wins over Placement above."))
-        self.chk_overlay = QCheckBox("Show where selected addresses were addressed on the road")
+        self.chk_overlay = QCheckBox(tr("Show where selected addresses were addressed on the road"))
         f.addRow(self.chk_overlay)
         self.new_group = g                          # shown on Settings, Address rules
 
-        g = QGroupBox("Empty fields")
+        g = QGroupBox(tr("Empty fields"))
         v = QVBoxLayout(g)
-        b = QPushButton("Fill empty fields")
-        b.setToolTip("Give the selected address points (all, when none are selected) the Default value of "
-                     "each list where the field is empty: status, type, placement, agency. Filled fields stay.")
+        b = QPushButton(tr("Fill empty fields"))
+        b.setToolTip(tr("Give the selected address points (all, when none are selected) the Default value of "
+                     "each list where the field is empty: status, type, placement, agency. Filled fields stay."))
         b.clicked.connect(self.fill_empty)
         v.addWidget(b)
         lay.addWidget(g)
 
-        g = QGroupBox("Access points")
+        g = QGroupBox(tr("Access points"))
         v = QVBoxLayout(g)
         v.addWidget(hint("Routing needs an access point for every address. Imported addresses have none: "
                          "this creates them 10 feet off the road, from the driveway start, Access_X / "
                          "Access_Y, or the nearest road, and links each address by AccessPointID."))
-        b = QPushButton("Create access points…")
-        b.setToolTip("Create access points for the selected address points (all, when none are selected) "
-                     "that have none. Addresses already linked are left alone.")
+        b = QPushButton(tr("Create access points…"))
+        b.setToolTip(tr("Create access points for the selected address points (all, when none are selected) "
+                     "that have none. Addresses already linked are left alone."))
         b.clicked.connect(self.create_access_points)
         v.addWidget(b)
         lay.addWidget(g)
 
-        g = QGroupBox("ZIP, MSAG, and ESN")
+        g = QGroupBox(tr("ZIP, MSAG, and ESN"))
         v = QVBoxLayout(g)
         v.addWidget(hint("Copies the side of the road onto the selected addresses. "
                          "Set the polygons under Settings, Sides."))
-        b = QPushButton("Copy road side")
-        b.setToolTip("Copy ZIP, MSAG community, ESN, and the other side fields from the centerline "
-                     "onto the selected addresses. Each address gets the side it sits on.")
+        b = QPushButton(tr("Copy road side"))
+        b.setToolTip(tr("Copy ZIP, MSAG community, ESN, and the other side fields from the centerline "
+                     "onto the selected addresses. Each address gets the side it sits on."))
         b.clicked.connect(self.attribute_addresses)
         v.addWidget(b)
         lay.addWidget(g)
@@ -242,18 +243,18 @@ class AddressesTab(QWidget):
         row = QHBoxLayout(w)
         row.setContentsMargins(0, 0, 0, 0)
         row.addWidget(cb, 1)
-        b = QPushButton("Create ▾")
+        b = QPushButton(tr("Create ▾"))
         m = QMenu(b)
-        a = m.addAction("Create full NENA schema…")
+        a = m.addAction(tr("Create full NENA schema…"))
         a.triggered.connect(lambda *_: self.dock.create_schema())
-        a = m.addAction("Import into schema…")
+        a = m.addAction(tr("Import into schema…"))
         a.triggered.connect(lambda *_: self.dock.import_schema())
-        a = m.addAction("Create version tables…")
+        a = m.addAction(tr("Create version tables…"))
         a.triggered.connect(lambda *_: self.dock.create_archive_schema())
         m.addSeparator()
-        a = m.addAction("New layer in a GeoPackage…")
+        a = m.addAction(tr("New layer in a GeoPackage…"))
         a.triggered.connect(lambda *_: self.create(kind, "gpkg"))
-        a = m.addAction("New table in a database connection…")
+        a = m.addAction(tr("New table in a database connection…"))
         a.triggered.connect(lambda *_: self.create(kind, "conn"))
         b.setMenu(m)
         row.addWidget(b)
@@ -320,16 +321,16 @@ class AddressesTab(QWidget):
             self.cb_place.addItem(lookup_place, lookup_place)
         set_combo_data(self.cb_place, lookup_place or a.placement)
         self.cb_place.setEnabled(not lookup_place)
-        self.cb_place.setToolTip("Set by the value ticked Default in Lookup tables" if lookup_place
-                                 else "Placement method new addresses get")
+        self.cb_place.setToolTip(tr("Set by the value ticked Default in Lookup tables") if lookup_place
+                                 else tr("Placement method new addresses get"))
         self.chk_overlay.setChecked(a.overlay)
         self.dock.mapping.load_rules(a.attribution_rules)
         self._vis()
 
     def _show_template(self):
         tpl = self.pcfg.addresses.address_template
-        self.lbl_tpl.setText(f"State template: <b>{tpl.get('name')}</b>" if tpl and tpl.get("fields")
-                             else "Built-in NENA site/structure address point schema")
+        self.lbl_tpl.setText(tr('State template: <b>{0}</b>').format(tpl.get('name')) if tpl and tpl.get("fields")
+                             else tr("Built-in NENA site/structure address point schema"))
 
     def store(self):
         self.pcfg = load_project_config()          # keep what the Streets tab saved
@@ -379,7 +380,7 @@ class AddressesTab(QWidget):
         return self.pcfg
 
     def save(self):
-        self.dock._guard(lambda: (self.store(), self.dock._msg("Address settings saved in the project.", "Success")))
+        self.dock._guard(lambda: (self.store(), self.dock._msg(tr("Address settings saved in the project."), "Success")))
 
     def context(self) -> E.AddressContext:
         self.store()
@@ -391,7 +392,7 @@ class AddressesTab(QWidget):
             label = "address points" if kind == "address" else "driveways"
             crs = (self.dock.layer.crs() if self.dock.layer is not None else QgsProject.instance().crs())
             if where == "gpkg":
-                path, _ = QFileDialog.getSaveFileName(self, f"GeoPackage for the {label}", self.dock._last_dir(),
+                path, _ = QFileDialog.getSaveFileName(self, tr('GeoPackage for the {0}').format(label), self.dock._last_dir(),
                                                       "GeoPackage (*.gpkg)")
                 if not path:
                     return
@@ -403,16 +404,16 @@ class AddressesTab(QWidget):
                 if not conns:
                     raise ConfigError("No database connections are configured in QGIS.")
                 labels = [c[0] for c in conns]
-                lab, ok = QInputDialog.getItem(self, label.title(), "Database connection:", labels, 0, False)
+                lab, ok = QInputDialog.getItem(self, label.title(), tr("Database connection:"), labels, 0, False)
                 if not ok:
                     return
                 _l, key, name = conns[labels.index(lab)]
-                schema, ok = QInputDialog.getText(self, label.title(), "Schema (empty for none):",
-                                                  text="public" if key == "postgres" else "")
+                schema, ok = QInputDialog.getText(self, label.title(), tr("Schema (empty for none):"),
+                                                  text=tr("public") if key == "postgres" else "")
                 if not ok:
                     return
-                table, ok = QInputDialog.getText(self, label.title(), "Table name:",
-                                                 text="address_points" if kind == "address" else "driveways")
+                table, ok = QInputDialog.getText(self, label.title(), tr("Table name:"),
+                                                 text=tr("address_points") if kind == "address" else tr("driveways"))
                 if not ok or not table.strip():
                     return
                 target = ("conn", key, name, schema.strip(), table.strip())
@@ -420,25 +421,24 @@ class AddressesTab(QWidget):
             QgsProject.instance().addMapLayer(lyr)
             (self.cb_addr if kind == "address" else self.cb_dw).setLayer(lyr)
             self.store()
-            self.dock._msg(f"{lyr.name()} created.", "Success")
+            self.dock._msg(tr('{0} created.').format(lyr.name()), "Success")
         self.dock._guard(do)
 
     def load_template(self):
-        path, _ = QFileDialog.getOpenFileName(self, "State address point template", self.dock._last_dir(),
+        path, _ = QFileDialog.getOpenFileName(self, tr("State address point template"), self.dock._last_dir(),
                                               "Templates (*.gpkg *.shp *.geojson *.json *.csv *.sqlite);;All (*)")
         if not path:
             return
 
         def do():
             tpl = T.load_file(path, lambda names: names.index(QInputDialog.getItem(
-                self, "Template", "Which layer holds the address points?", names, 0, False)[0]))
+                self, tr("Template"), tr("Which layer holds the address points?"), names, 0, False)[0]))
             self.pcfg = load_project_config()
             self.pcfg.addresses.address_template = tpl
             save_project_config(self.pcfg)
             self._show_template()
             info = T.summary(tpl, SSAP_FIELDS)
-            self.dock._msg(f"State template '{tpl['name']}': {info['fields']} fields, {info['matched']} matched to "
-                           f"NENA, {info['extra']} extra. New address layers use it.", "Success")
+            self.dock._msg(tr("State template '{0}': {1} fields, {2} matched to NENA, {3} extra. New address layers use it.").format(tpl['name'], info['fields'], info['matched'], info['extra']), "Success")
         self.dock._guard(do)
 
     def reset_template(self):
@@ -448,7 +448,7 @@ class AddressesTab(QWidget):
         self._show_template()
 
     def undo(self):
-        self.dock._guard(lambda: self.dock._msg(f"Removed {E.undo_last_address()} feature(s).", "Success"))
+        self.dock._guard(lambda: self.dock._msg(tr('Removed {0} feature(s).').format(E.undo_last_address()), "Success"))
 
     def check(self):
         """Run the same check as the Addresses tab of the Check window, and show it there
@@ -463,11 +463,11 @@ class AddressesTab(QWidget):
             ctx = self.context()
             LK.sync_defaults(pcfg, self.dock.layer)
             if not LK.field_defaults(pcfg, "address"):
-                self.dock._msg("No address list has a Default ticked. Tick one in Lookup tables first.", "Info")
+                self.dock._msg(tr("No address list has a Default ticked. Tick one in Lookup tables first."), "Info")
                 return
             fids = ctx.addr.selectedFeatureIds() or None
             n = LK.fill_empty_from_lookups(pcfg, "address", ctx.addr, fids)
-            self.dock._msg(f"Filled empty fields on {n} address point(s) from the lookup defaults.", "Success")
+            self.dock._msg(tr('Filled empty fields on {0} address point(s) from the lookup defaults.').format(n), "Success")
         self.dock._guard(do)
 
     def create_access_points(self):
@@ -479,7 +479,7 @@ class AddressesTab(QWidget):
             result = self.dock._with_progress(lambda cb: AB.plan_access_points(ctx, fids, cb))
             if not result.plans:
                 self._select_skipped(ctx, result)
-                self.dock._msg("No access points to create: " + result.summary()
+                self.dock._msg(tr("No access points to create: ") + result.summary()
                                + self._skip_note(result), "Info")
                 return
             text = (f"Checked {scope}.\n\n{result.summary()}{self._skip_note(result)}\n\n"
@@ -488,7 +488,7 @@ class AddressesTab(QWidget):
                     "Save those layers to keep them.")
             if not ctx.addr_acc.has("AccessPointID"):
                 text += f"\n\nAn AccessPointID field will be added to '{ctx.addr.name()}'."
-            box = QMessageBox.question(self, "Create access points", text,
+            box = QMessageBox.question(self, tr("Create access points"), text,
                                        QMessageBox.StandardButton.Ok | QMessageBox.StandardButton.Cancel)
             if box != QMessageBox.StandardButton.Ok:
                 return
@@ -496,7 +496,7 @@ class AddressesTab(QWidget):
             AB.apply_access_points(ctx, result, commit=False)
             self._select_skipped(ctx, result)
             note = " The skipped addresses are selected." if result.skipped else ""
-            self.dock._msg(result.summary() + " Save the access point and address layers to keep them." + note,
+            self.dock._msg(result.summary() + tr(" Save the access point and address layers to keep them.") + note,
                            "Success")
         self.dock._guard(do)
 
@@ -519,8 +519,8 @@ class AddressesTab(QWidget):
             ctx = self.context()
             fids = ctx.addr.selectedFeatureIds() or None
             n, notes = E.attribute_addresses(ctx, fids)
-            self.dock._msg(f"{n} address(es) copied from the side of the road"
-                           + (f"; {len(notes)} note(s), e.g. {notes[0]}" if notes else "."), "Success")
+            self.dock._msg(tr('{0} address(es) copied from the side of the road').format(n)
+                           + (tr('; {0} note(s), e.g. {1}').format(len(notes), notes[0]) if notes else "."), "Success")
         self.dock._guard(do)
 
     def attribute_sides(self):
@@ -530,14 +530,13 @@ class AddressesTab(QWidget):
             n, crossings = E.attribute_centerline_sides(ctx, fids)
             if crossings:
                 ctx.rcl.selectByIds(sorted({c[0] for c in crossings}))
-            self.dock._msg(f"Calculated the left and right side of {n} centerline(s)."
-                           + (f" {len(crossings)} side(s) change partway along and are selected. "
-                              "Split where the side changes to give each piece its own values."
+            self.dock._msg(tr('Calculated the left and right side of {0} centerline(s).').format(n)
+                           + (tr(' {0} side(s) change partway along and are selected. Split where the side changes to give each piece its own values.').format(len(crossings))
                               if crossings else ""), "Success")
         self.dock._guard(do)
 
     def _report_path(self, name):
-        path, _ = QFileDialog.getSaveFileName(self, "Save report", os.path.join(self.dock._last_dir(), name),
+        path, _ = QFileDialog.getSaveFileName(self, tr("Save report"), os.path.join(self.dock._last_dir(), name),
                                               "CSV (*.csv)")
         return path
 
@@ -553,7 +552,7 @@ class AddressesTab(QWidget):
             except ConfigError:
                 ctx = None
             n = streets_report(path, svc, ctx)
-            self.dock._msg(f"{n} street(s) written to {path}", "Success")
+            self.dock._msg(tr('{0} street(s) written to {1}').format(n, path), "Success")
         self.dock._guard(do)
 
     def report_communities(self):
@@ -561,7 +560,7 @@ class AddressesTab(QWidget):
             path = self._report_path("addresses_by_community.csv")
             if path:
                 n = addresses_by_community_report(path, self.context())
-                self.dock._msg(f"{n} address(es) summarised in {path}", "Success")
+                self.dock._msg(tr('{0} address(es) summarised in {1}').format(n, path), "Success")
         self.dock._guard(do)
 
 
@@ -579,19 +578,19 @@ class AddressResultsPage(QWidget):
         self._mile_layer = None
         lay = page_into(self)
         row = QHBoxLayout()
-        b = QPushButton("Check addresses")
-        b.setToolTip("Range, side, order, duplicates (incl. same location), street type/ZIP "
+        b = QPushButton(tr("Check addresses"))
+        b.setToolTip(tr("Range, side, order, duplicates (incl. same location), street type/ZIP "
                      "format, attribute/side mismatches, and mile markers against the "
-                     "numbers-per-mile block")
+                     "numbers-per-mile block"))
         b.clicked.connect(lambda *_: self.run())
         row.addWidget(b)
-        b = QPushButton("Settings…")
+        b = QPushButton(tr("Settings…"))
         b.clicked.connect(lambda *_: self.dock.open_settings("Address rules"))
         row.addWidget(b)
         row.addStretch(1)
         lay.addLayout(row)
         top = QHBoxLayout()
-        self.lbl = QLabel("Not run yet.")
+        self.lbl = QLabel(tr("Not run yet."))
         self.lbl.setWordWrap(True)
         top.addWidget(self.lbl, 1)
         self.cb_filter = combo([("All", ""), ("Errors", ERROR), ("Warnings", WARNING), ("Info", INFO)])
@@ -625,7 +624,7 @@ class AddressResultsPage(QWidget):
         def do():
             self.dock.open_page(self.dock.validation)
             self.dock.validation.pages.setCurrentWidget(self)
-            self.lbl.setText("Checking addresses…")
+            self.lbl.setText(tr("Checking addresses…"))
             ctx = self.dock.addresses.context()
             self._addr_layer = ctx.addr
             self._mile_layer = layer_for(ctx.pcfg.addresses, "mile")
@@ -655,13 +654,12 @@ class AddressResultsPage(QWidget):
     def _fill(self, *args):
         rows = self._visible()
         if not self.issues and self._addr_layer is None:
-            self.lbl.setText("Not run yet.")
+            self.lbl.setText(tr("Not run yet."))
         elif not self.issues:
-            self.lbl.setText("<b style='color:#27ae60'>No issues found.</b>")
+            self.lbl.setText(tr("<b style='color:#27ae60'>No issues found.</b>"))
         else:
             counts = {s: sum(1 for i in self.issues if i.severity == s) for s in (ERROR, WARNING, INFO)}
-            self.lbl.setText(f"<b>{counts[ERROR]}</b> errors, <b>{counts[WARNING]}</b> warnings, "
-                             f"{counts[INFO]} info")
+            self.lbl.setText(tr('<b>{0}</b> errors, <b>{1}</b> warnings, {2} info').format(counts[ERROR], counts[WARNING], counts[INFO]))
         self.table.setSortingEnabled(False)
         self.table.setRowCount(len(rows))
         for r, i in enumerate(rows):
