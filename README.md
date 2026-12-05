@@ -17,7 +17,7 @@ It follows the NENA NG9-1-1 layout for road centerlines and site/structure addre
 |---|---|
 | **Works with** | QGIS 3.34 or newer, including QGIS 4 |
 | **Extra software** | None |
-| **Version** | 3.9.9 |
+| **Version** | 3.9.10 |
 | **License** | [GPL-2.0-or-later](LICENSE) |
 | **Source** | https://github.com/pwizzle77-cmd/qgis-nena-addressing-tools |
 
@@ -1088,6 +1088,7 @@ To undo a change, pick the version you want to go back to and click **Roll back 
 
 ## What's new
 
+- **3.9.10** — Menus follow the QGIS language. Update schema no longer crashes QGIS 4.4 when a save is refused. Each drop-down shows only its own list, so ESN does not offer every domain. Address import that maps a full road name fills the empty name parts from the master street list, stores that imported road's RCL_NGUID, and creates the access point.
 - **3.9.9** — Mile markers, Find, Preview, and landmarks. Whole miles are posted from the mile you type on a road. Find zooms to an address, an intersection, or a milepost. Preview shows a number and writes nothing. A landmark is its own table, with a type, in the centerline's database, and can store the Site_NGUID of an address it sits on. A Windows-authenticated database writes the Windows user into an empty WhoEntered and into LastUpdatedBy.
 - **3.9.7** — Check and import leave the window open and name the step that is running. On Check, that starts when you click Validate, not when the window opens.
 - **3.9.6** — Check lists a near-miss road end, an unsplit crossing, and a pseudo-node. Overpass Y skips a grade-separated crossing. Retire keeps a road or address with status RET and an Expire date, and Show only current features hides those rows. Export NG9-1-1 submission writes current centerlines, addresses, and zones without the plugin's link fields. Address Check uses the side the building sits on, compares stored longitude/latitude with the point, and accepts a landmark or milepost with no house number. Address import fills longitude and latitude from the point when they are empty. Alias street names follow the live street.
