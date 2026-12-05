@@ -937,6 +937,49 @@ def test_update_schema_adds_missing_fields_and_keeps_data(world):
     assert not any(f.checked for f in left.fields)
 
 
+def test_update_schema_does_not_roll_back_when_a_field_is_refused():
+    """A refused column used to commit through the edit buffer and roll back, which crashes QGIS 4.4."""
+    from qgis.core import QgsVectorLayer
+    from nena_addressing_and_rcl_tools.core.schema_update import (
+        FieldAdd, TableUpdate, UpdatePlan, apply_fields)
+
+    layer = QgsVectorLayer("Point", "Addresses", "memory")
+    layer.addAttribute(QgsField("Add_Number", "int"))
+    rolls = []
+    real_rollback = layer.rollBack
+
+    def track_rollback():
+        rolls.append(layer.isModified())
+        return real_rollback()
+
+    layer.rollBack = track_rollback
+
+    def provider():
+        found = QgsVectorLayer.dataProvider(layer)
+
+        def refuse(_fields):
+            return False
+
+        found.addAttributes = refuse
+        return found
+
+    layer.dataProvider = provider
+    plan = UpdatePlan(tables=[TableUpdate(
+        "address", "Address points", layer,
+        [FieldAdd("AccessPointID", "AccessPointID", "string", 38, True, True)])])
+    result = apply_fields(plan)
+    assert rolls == []
+    assert "Address points" not in result.added
+    assert any("AccessPointID" in note for note in result.skipped)
+    assert layer.fields().lookupField("AccessPointID") < 0
+
+    layer.startEditing()
+    result = apply_fields(plan)
+    assert rolls == [False]
+    assert layer.isEditable()
+    assert any("AccessPointID" in note for note in result.skipped)
+
+
 def test_rename_updates_road_full_name_and_full_address_and_recalculate(world):
     from nena_addressing_and_rcl_tools.core import derived as D
     rcl, addr = world["rcl"], world["addr"]

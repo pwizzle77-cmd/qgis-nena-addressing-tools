@@ -253,10 +253,22 @@ class UpdateResult:
     skipped: List[str] = field(default_factory=list)            # notes on what was not done
 
 
-def apply_fields(plan: UpdatePlan, rcl_cfg=None) -> UpdateResult:
-    """Add the ticked fields. A table with unsaved edits is skipped so they are not saved by accident."""
+def _field_to_add(item):
+    """A QgsField for one ticked column."""
     from ..compat import make_field
     from qgis.core import QgsField
+    if item.qfield is not None:
+        return QgsField(item.qfield)
+    return make_field(item.physical, item.ftype or "string", item.length)
+
+
+def apply_fields(plan: UpdatePlan, rcl_cfg=None) -> UpdateResult:
+    """Add the ticked fields. A table with unsaved edits is skipped so they are not saved by accident.
+
+    New columns go straight to the data provider. Saving them through the edit
+    buffer and then calling rollBack crashes QGIS 4.4: the undo step writes a
+    field the failed commit has already dropped.
+    """
     result = UpdateResult()
     for table in plan.tables:
         wanted = [f for f in table.fields if f.checked]
@@ -267,25 +279,25 @@ def apply_fields(plan: UpdatePlan, rcl_cfg=None) -> UpdateResult:
             result.skipped.append(f"{table.title}: save or discard your edits on '{layer.name()}' first.")
             continue
         was_editing = layer.isEditable()
-        if not was_editing and not layer.startEditing():
-            result.skipped.append(f"{table.title}: '{layer.name()}' cannot be edited.")
+        # An edit session with nothing to save can be closed. rollBack here does
+        # not walk the undo stack, so it does not hit the QGIS 4.4 crash.
+        if was_editing and layer.rollBack() is False:
+            result.skipped.append(
+                f"{table.title}: '{layer.name()}' is being edited and could not be paused.")
             continue
+        provider = layer.dataProvider()
         added = []
-        for item in wanted:
-            qf = QgsField(item.qfield) if item.qfield is not None else make_field(item.physical, item.ftype or
-                                                                                    "string", item.length)
-            if layer.addAttribute(qf):
-                added.append(item)
-            else:
-                result.skipped.append(f"{table.title}: could not add {item.physical}.")
-        if not layer.commitChanges():
-            errors = "; ".join(list(layer.commitErrors())[:3]) if hasattr(layer, "commitErrors") else ""
-            layer.rollBack()
-            result.skipped.append(f"{table.title}: '{layer.name()}' did not save the new fields. {errors}")
-            continue
+        if provider is None:
+            result.skipped.append(f"{table.title}: '{layer.name()}' has no data provider.")
+        else:
+            for item in wanted:
+                if provider.addAttributes([_field_to_add(item)]):
+                    added.append(item)
+                else:
+                    result.skipped.append(f"{table.title}: could not add {item.physical}.")
+        layer.updateFields()
         if was_editing:
             layer.startEditing()
-        layer.updateFields()
         if added:
             result.added[table.title] = [item.physical for item in added]
         if table.key == "centerline" and rcl_cfg is not None:
