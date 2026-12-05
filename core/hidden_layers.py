@@ -43,15 +43,24 @@ def _value(flags):
     return flags.value if hasattr(flags, "value") else int(flags)
 
 
-def _clear_private(layer) -> None:
-    """Take the private flag off. In PyQt6 ``flags & ~flag`` is a plain int,
-    which QgsMapLayer.setFlags refuses, so the flags type is rebuilt."""
+def _set_flag(layer, turn_on: bool) -> None:
+    """PyQt6 ``flags & ~flag`` is a plain int, which setFlags refuses."""
     flags, flag = layer.flags(), _private_flag()
-    new = _value(flags) & ~_value(flag)
+    new = _value(flags) | _value(flag) if turn_on else _value(flags) & ~_value(flag)
     try:
         layer.setFlags(type(flags)(new))
     except (TypeError, ValueError):
         layer.setFlags(new)
+
+
+def set_private(layer) -> None:
+    """Keep a layer loaded and out of the Layers panel."""
+    _set_flag(layer, True)
+
+
+def _clear_private(layer) -> None:
+    """Take the private flag off."""
+    _set_flag(layer, False)
 
 
 def is_hidden(layer) -> bool:

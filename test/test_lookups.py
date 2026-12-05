@@ -101,7 +101,7 @@ from nena_addressing_and_rcl_tools.core.lookups import (BINDINGS, DOMAIN_NAMES, 
                                          LOOKUP_KEYS, VALUE_MAP_NULL, bindings_for, lookup_field_defs,
                                          match_lookup_table, new_domain_rows, prefix_from_table,
                                          resolve_fields, rows_in_domain, value_map_config,
-                                         value_relation_filter)
+                                         domain_subset_sql, value_relation_filter)
 from nena_addressing_and_rcl_tools.core.addressing.ssap import SSAP_FIELDS
 from nena_addressing_and_rcl_tools.core.schema import RCL_FIELDS
 
@@ -173,6 +173,15 @@ def test_value_map_keeps_order_and_offers_no_value():
     assert config["map"][0] == {"": VALUE_MAP_NULL}
     assert [list(item.values())[0] for item in config["map"][1:]] == ["O", "E", "B", "Z"]
     assert len(FIXED_LISTS["state"][1]) >= 51
+
+
+def test_one_domain_list_is_a_provider_filter_for_that_list_only():
+    assert domain_subset_sql("ESN") == "\"Domain\" = 'ESN'"
+    assert domain_subset_sql("O'Brien", "domain") == "\"domain\" = 'O''Brien'"
+    # A one-list layer already excluded the other lists, so the widget filter must not ask again.
+    narrowed = value_relation_filter("", "Post_Code")
+    assert "Domain" not in narrowed and "current_value('Post_Code')" in narrowed
+    assert "\"Domain\" = 'ESN'" in value_relation_filter("ESN")
 
 
 def test_value_relation_filter_narrows_by_parent_only_when_it_is_set():

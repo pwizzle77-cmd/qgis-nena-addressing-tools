@@ -137,7 +137,9 @@ class LookupPage(QWidget):
                  "Collect the counties, communities, ZIP codes, ESNs and other values already on your "
                  "address points and centerlines. You review them before they are added."),
                 ("Reconnect drop-downs", self.reconnect,
-                 "Set the drop-down on every field that has a list. Run this after adding fields or layers."),
+                 "Point each drop-down at its own list, so ESN offers only ESNs, ZIP only ZIP codes, "
+                 "and the same for the other lists. Run this if a drop-down shows the whole lookup table, "
+                 "or after adding fields or layers."),
                 ("Fill empty fields", self.fill_empty,
                  "Give existing address points and centerlines the Default value of each list where the "
                  "field is empty (status, type, road class, placement …). Values already filled stay. "

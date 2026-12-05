@@ -44,6 +44,8 @@ DOMAIN_EXTRA_FIELDS = [
 ]
 
 DOMAINS_KEY = "domains"
+# Private one-list layers. The shared table stays the table people edit.
+_LIST_PROP = "nena_domain_list"
 
 # Lists that may have a default value (Lookup tables, Default column). Lists
 # that come from where the feature is (ESN, ZIP, MSAG community, municipality,
@@ -682,11 +684,16 @@ def _quote(text: str) -> str:
     return "'" + str(text).replace("'", "''") + "'"
 
 
+def domain_subset_sql(domain: str, field: str = "Domain") -> str:
+    """WHERE clause that keeps one list. This is provider SQL, not a QGIS expression."""
+    return f"\"{field}\" = {_quote(domain)}"
+
+
 def value_relation_filter(domain: str = "", parent_physical: str = "") -> str:
     """Filter expression: active rows of one list, narrowed by the parent field when it has a value."""
     parts = ["coalesce(\"Active\", 'Y') <> 'N'"]
     if domain:
-        parts.append(f"\"Domain\" = {_quote(domain)}")
+        parts.append(domain_subset_sql(domain))
     if parent_physical:
         current = f"current_value({_quote(parent_physical)})"
         parts.append(f"({current} IS NULL OR {current} = '' OR \"Parent\" IS NULL OR \"Parent\" = '' "
@@ -804,12 +811,57 @@ def _source_table(layer) -> str:
     return name or ""
 
 
+def _exact_field(layer, name: str) -> str:
+    """The field's own name. QGIS matches the value-relation key with case sensitivity."""
+    if layer is None or not name:
+        return name or ""
+    index = layer.fields().lookupField(name)
+    if index < 0:
+        return name
+    return layer.fields().field(index).name()
+
+
+def _same_lookup_table(left, right) -> bool:
+    if left is None or right is None or left.providerType() != right.providerType():
+        return False
+    return _source_table(left).lower() == _source_table(right).lower()
+
+
+def domain_list_layer(domains, domain: str):
+    """A private layer of just this list, or the shared table if the provider refuses the filter.
+
+    The attribute-table drop-down shows every row of the related table when it does
+    not apply the widget filter. One layer per list means ESN cannot offer counties.
+    """
+    from qgis.core import QgsProject, QgsVectorLayer
+    from .hidden_layers import set_private
+
+    field = _exact_field(domains, "Domain")
+    sql = domain_subset_sql(domain, field)
+    project = QgsProject.instance()
+    for lyr in project.mapLayers().values():
+        if str(lyr.customProperty(_LIST_PROP) or "") != domain:
+            continue
+        if _same_lookup_table(lyr, domains) and lyr.isValid():
+            if lyr.subsetString() != sql:
+                lyr.setSubsetString(sql)
+            return lyr
+    clone = QgsVectorLayer(domains.source(), f"{domains.name()} ({domain})", domains.providerType())
+    if not clone.isValid() or not clone.setSubsetString(sql):
+        return domains
+    clone.setCustomProperty(_LIST_PROP, domain)
+    set_private(clone)
+    project.addMapLayer(clone, False)
+    return clone
+
+
 def find_lookup_layer(key: str):
     """A table in the project that looks like this lookup table (by table or layer name)."""
     from qgis.core import QgsProject, QgsVectorLayer
     table = SPEC_BY_KEY[key][1]
     layers = [lyr for lyr in QgsProject.instance().mapLayers().values()
-              if isinstance(lyr, QgsVectorLayer) and not lyr.isSpatial()]
+              if isinstance(lyr, QgsVectorLayer) and not lyr.isSpatial()
+              and not str(lyr.customProperty(_LIST_PROP) or "")]
     index = match_lookup_table(table, [(lyr.name(), _source_table(lyr)) for lyr in layers])
     if index < 0:
         return None
@@ -1022,30 +1074,43 @@ def apply_dropdowns(pcfg, centerline=None, force: bool = False, dry_run: bool = 
                 continue
             parent = maps.get(binding.role, {}).get(binding.parent_field) if binding.parent_field else ""
             domain = binding.source if binding.kind == "domain" else ""
+            order = _exact_field(lookup, "SortOrder")
             wanted = "ValueRelation"
             config = {
                 "Layer": lookup.id(),
                 "LayerName": lookup.name(),
                 "LayerSource": lookup.source(),
                 "LayerProviderName": lookup.providerType(),
-                "Key": binding.key_column,
-                "Value": "Label",
+                "Key": _exact_field(lookup, binding.key_column),
+                "Value": _exact_field(lookup, "Label"),
                 "AllowMulti": False,
                 "AllowNull": True,
                 "FilterExpression": value_relation_filter(domain, parent or ""),
                 "OrderByValue": False,
-                "OrderByField": True,
-                "OrderByFieldName": "SortOrder",
+                "OrderByField": bool(order),
+                "OrderByFieldName": order,
                 # True turns the field into a text box with suggestions; False is a real drop-down list
                 "UseCompleter": False,
             }
         current = _widget_type(layer, index)
-        if not force and current not in ("", "TextEdit", wanted):
+        # UniqueValues lists every value already in the column. ValueMap is how a
+        # geodatabase domain arrives. Both get the list for this field.
+        if not force and current not in ("", "TextEdit", "UniqueValues", "ValueMap", wanted):
             entry["status"] = "kept"
             continue
         if dry_run:
             entry["status"] = "wired" if current == wanted else "ready"
             continue
+        if binding.kind == "domain":
+            listed = domain_list_layer(lookup, binding.source)
+            if listed is not lookup:
+                config["Layer"] = listed.id()
+                config["LayerName"] = listed.name()
+                config["LayerSource"] = listed.source()
+                config["LayerProviderName"] = listed.providerType()
+                config["Key"] = _exact_field(listed, binding.key_column)
+                config["Value"] = _exact_field(listed, "Label")
+                config["FilterExpression"] = value_relation_filter("", parent or "")
         layer.setEditorWidgetSetup(index, QgsEditorWidgetSetup(wanted, config))
         entry["status"] = "wired"
     if not dry_run:
