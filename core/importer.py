@@ -9,7 +9,9 @@ from qgis.core import (Qgis, QgsCoordinateReferenceSystem, QgsCoordinateTransfor
 
 from ..compat import msg_level, py_value, tell
 from .layer_access import ConfigError
+from .schema import normalize_name
 from .schema_pack import convert_value
+from .streets.names import NAME_PARTS, index_master_names, lookup_master_name
 
 BATCH = 2000
 
@@ -196,6 +198,10 @@ def _accepted(res, batch_len):
 
 
 COORDINATE_FIELDS = {"LONGITUDE", "LATITUDE"}
+_FULL_ROAD = {
+    "FULLNAME", "FULLSTREET", "STREETFULL", "FULLROAD", "FULLROADNAME",
+    "STFULL", "FULLSTNAME", "RDFULL",
+}
 
 
 def _is_zero(value) -> bool:
@@ -245,11 +251,37 @@ def _point_layer(layer) -> bool:
         return False
 
 
-def import_layer(source, dest, field_map, selected_only: bool = False, progress=None) -> dict:
+def _parts_unmapped(field_map) -> bool:
+    mapped = {normalize_name(name) for name, src in (field_map or {}).items() if src}
+    return not any(normalize_name(part) in mapped for part in NAME_PARTS)
+
+
+def _full_name_field(dest_fields, field_map) -> int:
+    for name, src in (field_map or {}).items():
+        if src and normalize_name(name) in _FULL_ROAD:
+            return dest_fields.lookupField(name)
+    return -1
+
+
+def _master_index(master, abbreviations):
+    if master is None:
+        return None
+    from .streets.repository import StreetRepository
+    try:
+        records = StreetRepository(master).records()
+    except ConfigError:
+        return None
+    return index_master_names(records, abbreviations)
+
+
+def import_layer(source, dest, field_map, selected_only: bool = False, progress=None,
+                 master=None, abbreviations=None) -> dict:
     """
     Copy features into ``dest`` and save them immediately.
 
     ``field_map`` is destination field name -> source field name.
+    When the road-name parts are not mapped and a full road name is, empty parts
+    are filled from ``master`` (the street-name table).
     """
     problem = geometry_problem(source, dest)
     if problem:
@@ -287,7 +319,12 @@ def import_layer(source, dest, field_map, selected_only: bool = False, progress=
         total = len(ids)
 
     written = skipped = null_geom = bad_values = multipart = blank = zero_coords = filled_coords = 0
+    names_filled = names_unmatched = 0
     fill_lonlat = spatial and _point_layer(dest)
+    full_i = _full_name_field(dest_fields, field_map) if _parts_unmapped(field_map) else -1
+    name_index = _master_index(master, abbreviations) if full_i >= 0 else None
+    part_idx = {part: dest_fields.lookupField(part) for part in NAME_PARTS} if name_index else {}
+    sid_i = dest_fields.lookupField("StreetID") if name_index else -1
     lon_i = dest_fields.lookupField("Longitude") if fill_lonlat else -1
     lat_i = dest_fields.lookupField("Latitude") if fill_lonlat else -1
     coord_fields = {i for i in range(dest_fields.count())
@@ -356,6 +393,27 @@ def import_layer(source, dest, field_map, selected_only: bool = False, progress=
                     nf.setAttribute(lon_i, lon)
                     nf.setAttribute(lat_i, lat)
                     filled_coords += 1
+        if name_index is not None:
+            text = _plain(nf.attribute(full_i))
+            rec = lookup_master_name(text, name_index, abbreviations) if text else None
+            if not text or rec is None:
+                if text:
+                    names_unmatched += 1
+            else:
+                wrote = False
+                for part, di in part_idx.items():
+                    if di < 0 or _plain(nf.attribute(di)):
+                        continue
+                    value = (rec.parts.get(part) or "").strip()
+                    if not value:
+                        continue
+                    nf.setAttribute(di, value)
+                    wrote = True
+                if sid_i >= 0 and rec.street_id and not _plain(nf.attribute(sid_i)):
+                    nf.setAttribute(sid_i, rec.street_id)
+                    wrote = True
+                if wrote:
+                    names_filled += 1
         batch.append(nf)
         if len(batch) >= BATCH:
             flush()
@@ -376,4 +434,6 @@ def import_layer(source, dest, field_map, selected_only: bool = False, progress=
         "bad_values": bad_values,
         "multipart": multipart,
         "mapped": len(pairs),
+        "names_filled": names_filled,
+        "names_unmatched": names_unmatched,
     }

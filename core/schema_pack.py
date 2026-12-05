@@ -358,6 +358,12 @@ def format_import_report(entries: Sequence[dict]) -> str:
             bits.append(f"{multipart} multi-part feature(s) kept the first part")
         if bad:
             bits.append(f"{bad} value(s) left empty because they did not fit the field")
+        named = int(entry.get("names_filled") or 0)
+        if named:
+            bits.append(f"{named} road name(s) filled from the street name list")
+        unnamed = int(entry.get("names_unmatched") or 0)
+        if unnamed:
+            bits.append(f"{unnamed} full road name(s) not in the street name list")
         line = f"{title}: " + ", ".join(bits) + "."
         missing = entry.get("missing") or []
         if missing:

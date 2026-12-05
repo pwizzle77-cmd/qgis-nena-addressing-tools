@@ -40,6 +40,21 @@ def test_street_types_standardize_and_round_trip():
     assert legacy.street_types.types == []
 
 
+def test_full_road_name_matches_the_master_list():
+    main = N.StreetRecord("S1", P(St_PreDir="N", St_Name="Main", St_PosTyp="St"))
+    oak = N.StreetRecord("S2", P(St_Name="Oak", St_PosTyp="Ave"))
+    retired = N.StreetRecord("S3", P(St_Name="Old", St_PosTyp="Rd"), status=N.STATUS_RETIRED)
+    assert N.canonical_label("N Main St") == N.name_key(main.parts)
+    hit = N.match_master_name("North Main Street", [main, oak, retired])
+    assert hit is not None and hit.street_id == "S1"
+    assert hit.parts["St_Name"] == "Main" and hit.parts["St_PreDir"] == "N" and hit.parts["St_PosTyp"] == "St"
+    assert N.match_master_name("Old Rd", [retired]) is None
+    elm_a = N.StreetRecord("A", P(St_Name="Elm", St_PosTyp="St"))
+    elm_b = N.StreetRecord("B", P(St_Name="Elm", St_PosTyp="Street"))
+    either = N.match_master_name("elm st.", [elm_a, elm_b])
+    assert either is not None and either.street_id == "" and either.parts["St_Name"] == "Elm"
+
+
 def test_full_name_and_keys():
     p = P(St_PreDir="N", St_Name="Main", St_PosTyp="St")
     assert N.full_name(p) == "N Main St"

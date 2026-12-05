@@ -122,6 +122,77 @@ class StreetRecord:
         return self.status != STATUS_RETIRED
 
 
+def canonical_label(text, abbreviations=None) -> str:
+    """Upper form of a full road name typed as one string, comparable to ``name_key``."""
+    raw = clean(text).upper().replace(".", "")
+    if not raw:
+        return ""
+    table = TYPE_ABBREVIATIONS if abbreviations is None else abbreviations
+    padded = f" {raw} "
+    for phrase in sorted((key for key in table if " " in key), key=len, reverse=True):
+        padded = padded.replace(f" {phrase} ", f" {table[phrase]} ")
+    out = []
+    for word in padded.split():
+        if word in _DIRS:
+            out.append(_DIRS[word])
+        elif word in table:
+            out.append(table[word])
+        else:
+            out.append(word)
+    return " ".join(out)
+
+
+def index_master_names(records: Iterable[StreetRecord], abbreviations=None):
+    """Exact full names, and canonical names, for one master-list lookup."""
+    exact: Dict[str, List[StreetRecord]] = {}
+    canon: Dict[str, List[StreetRecord]] = {}
+    seen = set()
+
+    def put(bucket, key, rec):
+        if not key:
+            return
+        mark = (id(bucket), key, rec.fid, rec.street_id)
+        if mark in seen:
+            return
+        seen.add(mark)
+        bucket.setdefault(key, []).append(rec)
+
+    for rec in records:
+        if not rec.active or not clean(rec.parts.get("St_Name")):
+            continue
+        put(exact, clean(rec.full_name).upper(), rec)
+        put(canon, canonical_label(rec.full_name, abbreviations), rec)
+        put(canon, name_key(rec.parts, abbreviations=abbreviations), rec)
+    return exact, canon
+
+
+def _choose_master(hits: Sequence[StreetRecord]) -> Optional[StreetRecord]:
+    if not hits:
+        return None
+    ids = {rec.street_id for rec in hits if rec.street_id}
+    if len(ids) <= 1:
+        return hits[0]
+    # Same road name under more than one StreetID: the parts still fill, the link does not.
+    return StreetRecord("", dict(hits[0].parts), status=hits[0].status)
+
+
+def lookup_master_name(text, index, abbreviations=None) -> Optional[StreetRecord]:
+    """The master record for a full road name. An empty StreetID means the name matched more than one."""
+    exact_map, canon_map = index
+    exact = clean(text).upper()
+    if not exact:
+        return None
+    hits = exact_map.get(exact)
+    if not hits:
+        label = canonical_label(text, abbreviations)
+        hits = canon_map.get(label) if label else None
+    return _choose_master(hits or [])
+
+
+def match_master_name(text, records: Iterable[StreetRecord], abbreviations=None) -> Optional[StreetRecord]:
+    return lookup_master_name(text, index_master_names(records, abbreviations), abbreviations)
+
+
 @dataclass
 class UniquenessRule:
     scope_mode: str = "county"        # county | field

@@ -145,6 +145,27 @@ def test_import_treats_zero_coordinates_as_not_recorded():
     assert values[0] == -82.6 and values[1] is None
 
 
+def test_import_keeps_a_mapped_road_part():
+    from qgis.core import Qgis
+    from nena_addressing_and_rcl_tools.core.importer import import_layer
+    from nena_addressing_and_rcl_tools.core.streets.repository import MASTER_SCHEMA
+    src = QgsVectorLayer("None", "src")
+    dest = QgsVectorLayer("None", "addresses")
+    master = QgsVectorLayer("None", "streets")
+    src._wkb = dest._wkb = master._wkb = Qgis.WkbType.NoGeometry
+    for lyr in (src, dest):
+        lyr.addAttribute(QgsField("St_Name", "string"))
+        lyr.addAttribute(QgsField("FullName", "string"))
+    for name, _kind, _length in MASTER_SCHEMA:
+        master.addAttribute(QgsField(name, "string"))
+    vals = {"StreetID": "S1", "St_Name": "Main", "St_PosTyp": "St", "FullName": "Main St", "Status": "Active"}
+    master.add_committed([vals.get(name) for name, _kind, _length in MASTER_SCHEMA], None)
+    src.add_committed(["Oak", "Main Street"], None)
+    result = import_layer(src, dest, {"St_Name": "St_Name", "FullName": "FullName"}, master=master)
+    assert result["names_filled"] == 0
+    assert attr(dest, 1, "St_Name") == "Oak"
+
+
 def test_import_fills_empty_coordinates_from_the_point():
     from qgis.core import QgsGeometry, QgsPointXY
     from nena_addressing_and_rcl_tools.core.importer import coordinates_to_write, import_layer

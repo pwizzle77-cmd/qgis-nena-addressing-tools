@@ -664,6 +664,8 @@ class NenaDock(QDockWidget):
             return
         jobs = dlg.jobs()
         make_access = dlg.create_access_points()
+        from ..core.streets.street_types import merged_abbreviations
+        street_abbr = merged_abbreviations(getattr(pcfg.street_types, "abbreviations", None))
 
         def do():
             entries = []
@@ -691,8 +693,10 @@ class NenaDock(QDockWidget):
                     def tick(pct, text=None, index=i, title=job["title"]):
                         show((index + pct / 100.0) * 100.0 / max(count, 1), text or ("Importing %s" % title))
                     try:
-                        result = import_layer(job["source"], job["dest"], job["field_map"],
-                                              job["selected_only"], tick)
+                        result = import_layer(
+                            job["source"], job["dest"], job["field_map"], job["selected_only"], tick,
+                            master=roles.get("streets") if job["key"] == "address" else None,
+                            abbreviations=street_abbr)
                     except ConfigError as exc:
                         entries.append({"title": job["title"], "skipped_reason": str(exc)})
                         tick(100)
@@ -707,6 +711,8 @@ class NenaDock(QDockWidget):
                         "bad_values": result["bad_values"],
                         "multipart": result["multipart"],
                         "mapped": result["mapped"],
+                        "names_filled": result.get("names_filled") or 0,
+                        "names_unmatched": result.get("names_unmatched") or 0,
                         "missing": unmapped_required(destination_fields(job["dest"]), job["field_map"], job["defs"]),
                     })
 

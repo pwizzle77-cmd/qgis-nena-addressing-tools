@@ -903,6 +903,39 @@ def test_create_access_points_for_imported_addresses(world):
     assert again.plans == [] and again.already == 8
 
 
+def test_import_fills_road_parts_and_links_the_imported_road(world):
+    from nena_addressing_and_rcl_tools.core.addressing import access_build as AB
+    from nena_addressing_and_rcl_tools.core.importer import import_layer
+    addr = world["addr"]
+    addr.addAttribute(QgsField("FullName", "string"))
+    addr._wkb = 1
+    src = QgsVectorLayer("Point", "src")
+    src._wkb = 1
+    src.addAttribute(QgsField("FullName", "string"))
+    # Just north of where Main St (R2) meets Oak Ave. The nearest line is Oak.
+    kept = src.add_committed(["Main Street"], None)
+    src._feats[kept].setGeometry(QgsGeometry.fromPointXY(QgsPointXY(102, 15)))
+    other = src.add_committed(["Not A Road"], None)
+    src._feats[other].setGeometry(QgsGeometry.fromPointXY(QgsPointXY(50, 30)))
+    result = import_layer(src, addr, {"FullName": "FullName"}, master=world["master"])
+    assert (result["written"], result["names_filled"], result["names_unmatched"]) == (2, 1, 1)
+    rows = {}
+    for fid in addr._feats:
+        rows[attr(addr, fid, "FullName")] = fid
+    main = rows["Main Street"]
+    assert attr(addr, main, "St_Name") == "Main"
+    assert attr(addr, main, "St_PosTyp") == "St"
+    assert attr(addr, main, "StreetID") == "S1"
+    assert not attr(addr, rows["Not A Road"], "St_Name")
+    access = _layer("access", ["AccessPointID", "RCL_NGUID", "StreetID", "RoadSide", "DateUpdate"])
+    remember(world["pcfg"].addresses, "access", access)
+    save_project_config(world["pcfg"])
+    ctx = E.AddressContext(world["pcfg"], world["rcl"], world["cfg"])
+    AB.build_access_points(ctx)
+    assert attr(addr, main, "RCL_NGUID") == "R2"
+    assert attr(addr, main, "AccessPointID")
+
+
 def test_create_access_points_adds_the_link_field_and_needs_an_access_layer(world):
     from nena_addressing_and_rcl_tools.core.addressing import access_build as AB
     _point(world["addr"], {"Add_Number": 151, "Access_X": 50.0, "Access_Y": 0.0}, 50, 30)

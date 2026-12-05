@@ -10,8 +10,10 @@ needs the access point, so this builds it the way Place address would:
   (matched by Site_NGUID), else the stored Access_X / Access_Y, else the point
   on the road nearest the address. Stored coordinates far from the address
   (rounded to a whole degree, for example) are not used.
-* **Which road.** The centerline named by the address's RCL_NGUID when it is
-  near that point, else the nearest centerline.
+* **Which road.** The centerline named by the address's RCL_NGUID when that
+  road is one of the imported centerlines and it is near that point. Otherwise
+  the imported centerline of the address's street, or the nearest centerline.
+  The address stores that road's RCL_NGUID.
 * **Which side.** The side of the road the address point is on (the stored
   Addr_Side when the point sits on the road line).
 * **The access point** is placed 10 feet straight off the road on that side,
@@ -42,6 +44,7 @@ from .. import geometry_utils as gu
 from ..layer_access import ConfigError, FieldAccessor, apply_changes, ensure_editable
 from ..safe_call import attempt
 from ..streets import names as N
+from ..streets.street_types import merged_abbreviations
 from . import engine as E
 from . import numbering as NB
 
@@ -177,8 +180,13 @@ class _Roads:
         self.geoms: Dict[Hashable, QgsGeometry] = {}
         self.nguid: Dict[Hashable, str] = {}
         self.sid: Dict[Hashable, str] = {}
+        self.keys: Dict[Hashable, str] = {}
         self.by_nguid: Dict[str, Hashable] = {}
+        self.by_sid: Dict[str, List[Hashable]] = {}
+        self.by_key: Dict[str, List[Hashable]] = {}
         self.index = QgsSpatialIndex()
+        extra = getattr(getattr(ctx.pcfg, "street_types", None), "abbreviations", None)
+        self.abbr = merged_abbreviations(extra)
         acc = ctx.rcl_acc
         for feat in ctx.rcl.getFeatures():
             if not feat.hasGeometry():
@@ -190,9 +198,16 @@ class _Roads:
             self.geoms[fid] = QgsGeometry(geom)
             nguid = _clean(acc.get(feat, "RCL_NGUID")) if acc.has("RCL_NGUID") else ""
             self.nguid[fid] = nguid
-            self.sid[fid] = N.clean(acc.get(feat, "StreetID")) if acc.has("StreetID") else ""
+            sid = N.clean(acc.get(feat, "StreetID")) if acc.has("StreetID") else ""
+            key = N.name_key({p: acc.get(feat, p) for p in N.NAME_PARTS}, abbreviations=self.abbr)
+            self.sid[fid] = sid
+            self.keys[fid] = key
             if nguid and nguid not in self.by_nguid:
                 self.by_nguid[nguid] = fid
+            if sid:
+                self.by_sid.setdefault(sid, []).append(fid)
+            if key:
+                self.by_key.setdefault(key, []).append(fid)
             self.index.addFeature(feat)
 
     def closest(self, fid, pt: QgsPointXY):
@@ -211,13 +226,24 @@ class _Roads:
             return None
         return E._metres_between(self.ctx, pt, closest), closest, (dx, dy)  # noqa: SLF001
 
-    def nearest(self, pt: QgsPointXY):
+    def _closest_of(self, fids, pt: QgsPointXY, limit: Optional[float]):
         best = None
-        for fid in self.index.nearestNeighbor(pt, 3):
+        for fid in fids:
             found = self.closest(fid, pt)
-            if found is not None and (best is None or found[0] < best[1][0]):
+            if found is None or (limit is not None and found[0] > limit):
+                continue
+            if best is None or found[0] < best[1][0]:
                 best = (fid, found)
         return best
+
+    def nearest(self, pt: QgsPointXY, street_id: str = "", name_key: str = ""):
+        """The imported road of this street within the road limit, else the nearest road."""
+        best = self._closest_of(self.index.nearestNeighbor(pt, 3), pt, None)
+        fids = self.by_sid.get(street_id) if street_id else None
+        if not fids and name_key:
+            fids = self.by_key.get(name_key)
+        named = self._closest_of(fids, pt, ROAD_LIMIT_M) if fids else None
+        return named or best
 
 
 class _Seats:
@@ -338,7 +364,9 @@ def plan_access_points(ctx, fids: Optional[Sequence[Hashable]] = None, progress=
             if near is not None and near[0] <= LINK_LIMIT_M:
                 segment, found = roads.by_nguid[nguid], near
         if segment is None:
-            hit = roads.nearest(road)
+            addr_sid = N.clean(acc.get(feat, "StreetID")) if acc.has("StreetID") else ""
+            addr_key = N.name_key({p: acc.get(feat, p) for p in N.NAME_PARTS}, abbreviations=roads.abbr)
+            hit = roads.nearest(road, addr_sid, addr_key)
             if hit is not None:
                 segment, found = hit
         if segment is None or found is None:
@@ -392,7 +420,7 @@ def plan_access_points(ctx, fids: Optional[Sequence[Hashable]] = None, progress=
             values["Access_X"], values["Access_Y"] = on_addr.x(), on_addr.y()
         if acc.has("Addr_Side") and not _clean(acc.get(feat, "Addr_Side")):
             values["Addr_Side"] = side
-        if acc.has("RCL_NGUID") and not nguid and plan.rcl_nguid:
+        if acc.has("RCL_NGUID") and plan.rcl_nguid and plan.rcl_nguid != nguid:
             values["RCL_NGUID"] = plan.rcl_nguid
         plan.address_values = values
         if drive is not None and not drive["aid"]:

@@ -465,10 +465,11 @@ class ImportDialog(NormalDialog):
         lay.addWidget(self.chk_selected)
         self.chk_access = QCheckBox(tr("Create access points for the imported addresses"))
         self.chk_access.setChecked(True)
-        self.chk_access.setToolTip(tr("Routing needs an access point for every address. After the import, each "
-                                   "address with no access point gets one 10 feet off the road, placed from "
-                                   "its driveway, its Access_X / Access_Y, or the nearest road, and linked by "
-                                   "AccessPointID. Needs an access point layer (Create schema makes one)."))
+        self.chk_access.setToolTip(tr(
+            "After the addresses are copied, each one with no access point gets one 10 feet off the road, "
+            "placed from its driveway, its Access_X / Access_Y, or the imported road of its street. "
+            "The address then stores that road's RCL_NGUID and the new AccessPointID. "
+            "Needs an access point layer (Create schema makes one)."))
         lay.addWidget(self.chk_access)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         buttons.button(QDialogButtonBox.StandardButton.Ok).setText("Import")
